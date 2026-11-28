@@ -6,6 +6,8 @@ import type {
   HealthResponse,
 } from '@goease/contracts';
 import { log } from './logger.js';
+import type { Pool } from 'pg';
+import { identityRouter } from './identity/router.js';
 
 const clientErrors = new Map<number, ApiError['error']>([
   [400, { code: 'INVALID_REQUEST', message: 'Invalid request body.' }],
@@ -50,7 +52,11 @@ const handleError: ErrorRequestHandler = (
   } satisfies ApiError);
 };
 
-export function createApp(writeLog = log, checkDatabase?: () => Promise<void>) {
+export function createApp(
+  writeLog = log,
+  checkDatabase?: () => Promise<void>,
+  database?: Pool,
+) {
   const app = express();
   app.disable('x-powered-by');
   app.use((request, response, next) => {
@@ -75,6 +81,7 @@ export function createApp(writeLog = log, checkDatabase?: () => Promise<void>) {
   });
 
   app.use(express.json({ limit: '16kb' }));
+  if (database) app.use('/api/v1/auth', identityRouter(database));
   app.get('/api/v1/health', (_request, response) => {
     response.json({
       ok: true,

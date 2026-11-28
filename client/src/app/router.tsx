@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router';
 import { travelerSections } from '../config/traveler-sections';
 import { TravelerLayout } from '../layouts/traveler-layout';
 import { FoundationPage } from '../pages/foundation-page';
+import { AccountPage } from '../features/identity/account-page';
 import {
   NotFoundPage,
   RouteErrorPage,
@@ -14,11 +15,19 @@ export const router = createBrowserRouter([
     errorElement: <RouteErrorPage />,
     children: [
       { id: '/', index: true, element: <FoundationPage /> },
-      ...travelerSections.slice(1).map(({ path, label }) => ({
-        id: path,
-        path,
-        element: <SectionPage title={label} />,
-      })),
+      { id: '/toi', path: '/toi', element: <AccountPage /> },
+      { path: '/dang-nhap', element: <AccountPage mode="login" /> },
+      { path: '/dang-ky', element: <AccountPage mode="register" /> },
+      { path: '/xac-minh', element: <AccountPage mode="verify" /> },
+      { path: '/admin', element: <AccountPage mode="admin" /> },
+      ...travelerSections
+        .slice(1)
+        .filter((section) => section.path !== '/toi')
+        .map(({ path, label }) => ({
+          id: path,
+          path,
+          element: <SectionPage title={label} />,
+        })),
       { path: '*', element: <NotFoundPage /> },
     ],
   },

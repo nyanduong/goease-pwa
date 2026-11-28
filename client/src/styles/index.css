@@ -1,6 +1,19 @@
 @import 'tailwindcss';
 @import './e2.css';
 
+.identity-card {
+  @apply grid gap-5 w-full max-w-[480px] mx-auto;
+}
+.identity-card label {
+  @apply grid gap-2 text-sm font-bold;
+}
+.identity-card input {
+  @apply min-w-0 w-full min-h-11 rounded-field border border-control-border bg-surface p-3 text-base font-control;
+}
+.identity-card button:disabled {
+  @apply opacity-60 cursor-wait;
+}
+
 :root {
   --mobile-nav-height: 64px;
 }

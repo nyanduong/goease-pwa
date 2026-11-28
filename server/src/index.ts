@@ -25,7 +25,7 @@ function main() {
         await database.query('SELECT 1');
       }
     : undefined;
-  const server = createServer(createApp(log, checkDatabase));
+  const server = createServer(createApp(log, checkDatabase, database));
   let stopping = false;
 
   function shutdown(signal: NodeJS.Signals) {

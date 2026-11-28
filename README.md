@@ -54,6 +54,8 @@ Readiness hiện xác nhận đường kết nối và truy vấn PostgreSQL. Ki
 
 ## Kiểm tra và build
 
+Identity M0.05A đã có đăng ký, xác minh OTP qua Mailpit, login/logout và kiểm chứng quyền Admin local. Xem [hướng dẫn chạy và nghiệm thu Identity](docs/identity-core.md).
+
 ```powershell
 npm run typecheck
 npm run lint
