@@ -17,8 +17,8 @@
     "format:check": "prettier --check .",
     "test": "npm run build --workspace @goease/contracts && npm run test --workspace @goease/server",
     "test:e2e": "playwright test --config client/playwright.config.ts",
-    "db:migrate": "tsx server/src/migrate.ts",
-    "admin:bootstrap": "tsx server/src/identity/bootstrap.ts"
+    "db:migrate": "tsx server/src/infrastructure/migrate.ts",
+    "admin:bootstrap": "tsx server/src/modules/identity/identity.bootstrap.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

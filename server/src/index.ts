@@ -1,9 +1,9 @@
 import { createServer } from 'node:http';
-import { readLocalIdentityMode } from './identity/config.js';
+import { readLocalIdentityMode } from './config/identity.config.js';
 import { createApp } from './app.js';
-import { readConfig } from './config.js';
-import { createDatabasePool } from './database.js';
-import { log } from './logger.js';
+import { readConfig } from './config/server.config.js';
+import { createDatabasePool } from './infrastructure/database.js';
+import { log } from './infrastructure/logger.js';
 
 function main() {
   let config;

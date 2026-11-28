@@ -4,9 +4,9 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
-import { createDatabasePool } from '../src/database.js';
-import { migrate } from '../src/migrate.js';
-import { digest } from '../src/identity/crypto.js';
+import { createDatabasePool } from '../src/infrastructure/database.js';
+import { migrate } from '../src/infrastructure/migrate.js';
+import { digest } from '../src/modules/identity/identity.crypto.js';
 
 test(
   'Identity on isolated PostgreSQL with actual local SMTP',

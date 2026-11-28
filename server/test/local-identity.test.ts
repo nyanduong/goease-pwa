@@ -4,9 +4,9 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/app.js';
-import { createDatabasePool } from '../src/database.js';
-import { readLocalIdentityMode } from '../src/identity/config.js';
-import { migrate } from '../src/migrate.js';
+import { createDatabasePool } from '../src/infrastructure/database.js';
+import { readLocalIdentityMode } from '../src/config/identity.config.js';
+import { migrate } from '../src/infrastructure/migrate.js';
 
 test('local verification bypass requires explicit opt-in and rejects production or remote endpoints', () => {
   assert.equal(readLocalIdentityMode({}), false);

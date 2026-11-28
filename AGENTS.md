@@ -24,6 +24,8 @@ Database Foundation uses `GOEASE_DATABASE_URL` to connect to PostgreSQL and chec
 
 ## Working agreement
 
+- Backend uses feature modules and layered architecture. Read [backend architecture](docs/backend-architecture.md). Register module routes through its public index. Controllers handle HTTP, services own use cases and transaction orchestration, repositories own SQL. Keep infrastructure independent of modules and avoid importing another module's private implementation.
+
 - For approved business-rule changes, update the related requirement identifiers, schemas, data dictionaries, contracts and tests as applicable. Distinguish planned checks and schemas from implemented behavior.
 - Complete the authorized task in small, reviewable changes. Make routine implementation choices without repeatedly asking for permission.
 - Keep one web application and one Express API. Organize server code by features as they are implemented. Add abstractions when there is a real consumer or concrete need.

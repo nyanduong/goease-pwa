@@ -1,56 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import express, { type ErrorRequestHandler } from 'express';
+import express from 'express';
+import { handleError } from './shared/http-error.js';
 import type {
   ApiError,
   DatabaseHealthResponse,
   HealthResponse,
 } from '@goease/contracts';
-import { log } from './logger.js';
+import { log } from './infrastructure/logger.js';
 import type { Pool } from 'pg';
-import { identityRouter } from './identity/router.js';
-
-const clientErrors = new Map<number, ApiError['error']>([
-  [400, { code: 'INVALID_REQUEST', message: 'Invalid request body.' }],
-  [413, { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' }],
-  [
-    415,
-    {
-      code: 'UNSUPPORTED_MEDIA_TYPE',
-      message: 'Unsupported request encoding or charset.',
-    },
-  ],
-]);
-
-const handleError: ErrorRequestHandler = (
-  error: unknown,
-  _request,
-  response,
-  next,
-) => {
-  if (response.headersSent) {
-    next(error);
-    return;
-  }
-
-  const status =
-    typeof error === 'object' && error !== null && 'status' in error
-      ? error.status
-      : undefined;
-  if (typeof status === 'number') {
-    const detail = clientErrors.get(status);
-    if (detail) {
-      response
-        .status(status)
-        .json({ ok: false, error: detail } satisfies ApiError);
-      return;
-    }
-  }
-
-  response.status(500).json({
-    ok: false,
-    error: { code: 'INTERNAL_ERROR', message: 'An unexpected error occurred.' },
-  } satisfies ApiError);
-};
+import { identityRouter } from './modules/identity/index.js';
 
 export function createApp(
   writeLog = log,

@@ -1,4 +1,4 @@
-import { createDatabasePool } from '../database.js';
+import { createDatabasePool } from '../../infrastructure/database.js';
 const email = process.env.GOEASE_ADMIN_EMAIL?.trim().toLowerCase();
 const url = process.env.GOEASE_DATABASE_URL;
 if (

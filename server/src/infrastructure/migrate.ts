@@ -11,7 +11,7 @@ export async function migrate(pool: Pool) {
     await client.query(
       'CREATE TABLE IF NOT EXISTS schema_migration (version text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())',
     );
-    const directory = new URL('../migrations/', import.meta.url);
+    const directory = new URL('../../migrations/', import.meta.url);
     for (const file of (await readdir(directory))
       .filter((f) => f.endsWith('.sql'))
       .sort()) {

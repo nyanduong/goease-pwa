@@ -69,11 +69,17 @@ Thông số triển khai local do developer chọn để nghiệm thu gồm mậ
 
 ```text
 server/migrations/001_identity.sql
-server/src/migrate.ts
-server/src/identity/
-  crypto.ts
-  router.ts
-  bootstrap.ts
+server/src/infrastructure/migrate.ts
+server/src/modules/identity/
+  index.ts
+  identity.routes.ts
+  identity.controller.ts
+  identity.service.ts
+  identity.repository.ts
+  identity.validation.ts
+  identity.types.ts
+  identity.crypto.ts
+  identity.bootstrap.ts
 server/test/identity.test.ts
 client/src/features/identity/account-page.tsx
 ```
