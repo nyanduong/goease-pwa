@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { readLocalIdentityMode } from './identity/config.js';
 import { createApp } from './app.js';
 import { readConfig } from './config.js';
 import { createDatabasePool } from './database.js';
@@ -6,8 +7,10 @@ import { log } from './logger.js';
 
 function main() {
   let config;
+  let localSkipVerification;
   try {
     config = readConfig(process.env);
+    localSkipVerification = readLocalIdentityMode(process.env);
   } catch (error) {
     log('error', 'api.config_invalid', {
       message:
@@ -25,7 +28,9 @@ function main() {
         await database.query('SELECT 1');
       }
     : undefined;
-  const server = createServer(createApp(log, checkDatabase, database));
+  const server = createServer(
+    createApp(log, checkDatabase, database, localSkipVerification),
+  );
   let stopping = false;
 
   function shutdown(signal: NodeJS.Signals) {

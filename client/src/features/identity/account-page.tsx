@@ -67,6 +67,12 @@ export function AccountPage({
     try {
       if (mode === 'register') {
         const result = await request('register', { email, password });
+        if (result.nextStep === 'login') {
+          sessionStorage.removeItem('goease_verification');
+          setPassword('');
+          navigate('/dang-nhap');
+          return;
+        }
         sessionStorage.setItem('goease_verification', result.challengeId);
         setPassword('');
         navigate('/xac-minh');
@@ -203,7 +209,7 @@ export function AccountPage({
           )}
           <button disabled={loading} className="action-button">
             {mode === 'register'
-              ? 'Đăng ký và gửi mã'
+              ? 'Đăng ký'
               : mode === 'verify'
                 ? 'Xác minh'
                 : 'Đăng nhập'}

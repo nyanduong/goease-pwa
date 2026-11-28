@@ -1,6 +1,10 @@
 # M0.05A · Identity & Access Core
 
-Database Foundation nằm trong checkpoint `a11ae28`. Identity đang chờ nghiệm thu trên nhánh `nyan`.
+Database Foundation nằm trong checkpoint `a11ae28`. Chủ dự án đã nghiệm thu Identity trên nhánh `nyan`, checkpoint `e377f17`.
+
+Chủ dự án chọn tạm bỏ OTP để test localhost. API tự đọc server/.env nếu có, ưu tiên biến môi trường đã đặt trong shell. File local hiện có GOEASE_LOCAL_SKIP_EMAIL_VERIFICATION=true và URL database local. Chạy npm run dev rồi đăng ký và đăng nhập trực tiếp. SMTP được bỏ qua trong nhánh đăng ký local.
+
+Để bật xác minh lại, đặt GOEASE_LOCAL_SKIP_EMAIL_VERIFICATION=false trong server/.env rồi khởi động lại API và Mailpit. Đăng ký lại bằng email và mật khẩu cũ để nhận OTP cho tài khoản còn chờ. Chế độ local vẫn lưu verified_at rỗng, nên tài khoản và các phiên chưa xác minh sẽ bị từ chối khi tắt cờ. Bootstrap Admin tiếp tục yêu cầu tài khoản đã xác minh.
 
 ## Chạy local
 

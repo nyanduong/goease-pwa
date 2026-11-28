@@ -56,6 +56,8 @@ Readiness hiện xác nhận đường kết nối và truy vấn PostgreSQL. Ki
 
 Identity M0.05A đã có đăng ký, xác minh OTP qua Mailpit, login/logout và kiểm chứng quyền Admin local. Xem [hướng dẫn chạy và nghiệm thu Identity](docs/identity-core.md).
 
+Để test local bằng đăng ký rồi đăng nhập ngay, đặt `GOEASE_LOCAL_SKIP_EMAIL_VERIFICATION=true` trong `server/.env`. API đọc file này khi chạy qua npm. Đặt lại `false` và khởi động lại API để yêu cầu OTP. Chế độ bỏ OTP chỉ áp dụng với database và web origin local trong development/test.
+
 ```powershell
 npm run typecheck
 npm run lint

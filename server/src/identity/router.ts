@@ -31,7 +31,7 @@ function tokenFrom(cookie = '') {
       ?.slice(cookieName.length + 1) ?? ''
   );
 }
-export function identityRouter(pool: Pool) {
+export function identityRouter(pool: Pool, localSkipVerification = false) {
   const router = Router();
   const mail = nodemailer.createTransport({
     host: '127.0.0.1',
@@ -49,8 +49,8 @@ export function identityRouter(pool: Pool) {
   const authenticate: RequestHandler = async (request, response, next) => {
     const token = tokenFrom(request.headers.cookie);
     const result = await pool.query(
-      'SELECT a.id,a.email,a.role FROM user_session s JOIN user_account a ON a.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND a.verified_at IS NOT NULL',
-      [digest(token)],
+      'SELECT a.id,a.email,a.role FROM user_session s JOIN user_account a ON a.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND (a.verified_at IS NOT NULL OR $2)',
+      [digest(token), localSkipVerification],
     );
     if (!result.rowCount) {
       fail(response, 401, 'UNAUTHENTICATED', 'Vui lòng đăng nhập.');
@@ -124,6 +124,35 @@ export function identityRouter(pool: Pool) {
       return;
     }
     const passwordHash = await hashSecret(parsed.data.password);
+    if (localSkipVerification) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const inserted = await client.query(
+          'INSERT INTO user_account(id,email,password_hash) VALUES ($1,$2,$3) ON CONFLICT(email) DO NOTHING RETURNING id',
+          [randomUUID(), parsed.data.email, passwordHash],
+        );
+        if (inserted.rowCount)
+          await client.query(
+            "INSERT INTO audit_record(user_id,action) VALUES ($1,'local_registration_without_verification')",
+            [inserted.rows[0].id],
+          );
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
+      response.status(202).json({
+        ok: true,
+        data: {
+          nextStep: 'login',
+          message: 'Bạn có thể đăng nhập bằng thông tin đã đăng ký.',
+        },
+      });
+      return;
+    }
     // Probe delivery availability for both existing and new addresses.
     try {
       await mail.verify();
@@ -179,12 +208,10 @@ export function identityRouter(pool: Pool) {
         );
       }
       await client.query('COMMIT');
-      response
-        .status(202)
-        .json({
-          ok: true,
-          data: { message: genericRegistration, challengeId },
-        });
+      response.status(202).json({
+        ok: true,
+        data: { message: genericRegistration, challengeId },
+      });
     } catch {
       await client.query('ROLLBACK');
       fail(
@@ -276,7 +303,11 @@ export function identityRouter(pool: Pool) {
       parsed.data.password,
       account?.password_hash ?? dummyHash,
     );
-    if (!valid || !account?.verified_at) {
+    if (
+      !valid ||
+      !account ||
+      (!account.verified_at && !localSkipVerification)
+    ) {
       await pool.query(
         "INSERT INTO audit_record(user_id,action) VALUES ($1,'login_failed')",
         [account?.id ?? null],

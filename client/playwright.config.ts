@@ -18,6 +18,7 @@ export default defineConfig({
       GOEASE_WEB_PORT: '5191',
       GOEASE_API_PORT: '3011',
       GOEASE_DATABASE_URL: '',
+      GOEASE_LOCAL_SKIP_EMAIL_VERIFICATION: 'false',
     },
   },
 });

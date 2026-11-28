@@ -32,6 +32,8 @@ Chủ dự án đã nghiệm thu **M0 / Task 01 · Frontend Foundation** ngày 2
 
 ## Trạng thái cần chủ dự án đối chiếu
 
+Chủ dự án nghiệm thu M0.05A và yêu cầu commit/push lên nyan. Trong cùng trao đổi, chủ dự án chọn “Tạm bỏ bước OTP, đăng ký xong dùng ngay trên localhost”. Cờ GOEASE_LOCAL_SKIP_EMAIL_VERIFICATION chỉ áp dụng môi trường development/test với database và web origin local. Tài khoản tạo theo chế độ này vẫn có verified_at rỗng. Tắt cờ sẽ yêu cầu xác minh email cho cả login và phiên đang tồn tại của tài khoản chưa xác minh.
+
 Ngày 28/11/2026, chủ dự án giao M0.05A triển khai Traveler email/password, OTP, session, audit và bootstrap Admin local. Nguồn phê duyệt là yêu cầu “GOEASE — M0.05A: IDENTITY & ACCESS CORE”. Các phần Google OAuth, recovery đầy đủ, consent/xóa/xuất dữ liệu và sở thích tiếp tục nằm trong Commercial V1, dự kiến ở M0.05B. Chi tiết và thông số local đề xuất nằm trong [Identity Core](identity-core.md).
 
 | Mục                                           | Bằng chứng                                                                                                                                                                                                   | Cần xác nhận                                                                                                                                                                   |

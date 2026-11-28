@@ -56,6 +56,7 @@ export function createApp(
   writeLog = log,
   checkDatabase?: () => Promise<void>,
   database?: Pool,
+  localSkipVerification = false,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -81,7 +82,8 @@ export function createApp(
   });
 
   app.use(express.json({ limit: '16kb' }));
-  if (database) app.use('/api/v1/auth', identityRouter(database));
+  if (database)
+    app.use('/api/v1/auth', identityRouter(database, localSkipVerification));
   app.get('/api/v1/health', (_request, response) => {
     response.json({
       ok: true,
