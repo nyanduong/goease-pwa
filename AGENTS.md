@@ -11,9 +11,9 @@ Read the current task, [README.md](README.md), [the source index](docs/README.md
 - Work within the approved scope. Do not add features, roles or modules based on legacy documents, historical Git material, prototypes, or existing code. Historical retrieval is for explicit maintenance or recovery requests.
 - Record each approved business-rule change and its approval source in [docs/DECISIONS.md](docs/DECISIONS.md). Mark proposals as pending until the owner approves them.
 
-The owner confirmed React + Vite + TypeScript + Tailwind, Express + TypeScript, and MongoDB + Mongoose. Keep this stack and the current repository unless the owner explicitly requests a change. Do not import code from the old GoEase repository. Keep npm workspaces, one `package-lock.json`, and local web/API through `npm run dev`.
+The owner approved React + Vite + TypeScript + Tailwind CSS for the frontend and Express + TypeScript for the backend in a modular monolith. PostgreSQL is the primary database, PostGIS supports geospatial use cases, and JSONB is available for appropriate flexible data. Use DBeaver for database management and localhost for local development. See the [database technology decision](docs/DECISIONS.md#postgresql-cho-goease-clean-rebuild). Keep this stack and the current repository unless the owner explicitly requests a change. Do not import code from the old GoEase repository. Keep npm workspaces, one `package-lock.json`, and local web/API through `npm run dev`.
 
-The clean foundation runs with no database connection. MongoDB and Mongoose remain the approved stack for upcoming data features. Preserve the existing local MongoDB service and its databases. Atlas is a separate deployment environment.
+Database Foundation uses `GOEASE_DATABASE_URL` to connect to PostgreSQL and check database readiness. The API liveness probe also works without a database connection. Defer PostgreSQL schema design and ORM selection to the relevant follow-up tasks. Preserve the legacy MongoDB service and its data.
 
 ## Git workflow
 
@@ -28,7 +28,7 @@ The clean foundation runs with no database connection. MongoDB and Mongoose rema
 - Complete the authorized task in small, reviewable changes. Make routine implementation choices without repeatedly asking for permission.
 - Keep one web application and one Express API. Organize server code by features as they are implemented. Add abstractions when there is a real consumer or concrete need.
 - Keep business rules, authorization, provider secrets, quotas, and payment verification on the server. Derive ownership from the authenticated identity, never from a trusted client-supplied owner ID.
-- Keep API request/response contracts independent of React, the DOM, and Mongoose. Never import server models or private configuration into shared/client code.
+- Keep API request/response contracts independent of React, the DOM, and persistence implementation details. Never import server models or private configuration into shared/client code.
 - Use TypeScript strict mode, runtime input validation, a consistent error response, one package manager, and one lockfile. Pin compatible runtime/tool versions when scaffolding.
 - Commit environment-variable examples with safe placeholders. Keep real credentials, database files, dumps, tokens, and personal data out of git and logs.
 - Keep loading, empty, failure, and retry behavior usable. A failure in an external provider must not be reported as successful AI generation or confirmed payment. Label development fixtures clearly.

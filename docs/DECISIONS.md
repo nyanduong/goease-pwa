@@ -14,6 +14,16 @@
 | **M0 / Task 01.** Chuyển sang Lean Solo Development. Tạm dừng thiết kế thêm trên Stitch và Figma. Phát triển từ PRD, IA, Brand Foundation E2 và các màn hình đã được duyệt.           | Chỉ đạo của chủ dự án trong yêu cầu M0 / Task 01.                                                                       |
 | **Traveler shell.** Bốn mục theo thứ tự **Khám phá · Đi chơi · Dấu ấn · Tôi** được xác nhận cho foundation responsive.                                                             | Chủ dự án chỉ định trong phạm vi M0 / Task 01, mục 8. [IA §2.1][ia], [PRD §4.1][prd].                                    |
 
+### PostgreSQL cho GoEase Clean Rebuild
+
+Ngày 26/11/2026, chủ dự án quyết định dùng **PostgreSQL** làm cơ sở dữ liệu chính của Clean Rebuild, thay cho MongoDB. **PostGIS** phục vụ các nghiệp vụ địa lý. Dùng **JSONB** khi dữ liệu cần cấu trúc linh hoạt. Chủ dự án chọn **DBeaver** làm công cụ quản trị PostgreSQL trong yêu cầu **M0.03 — Database Architecture & ERD Design**. Phát triển local trên localhost.
+
+GoEase là nền tảng Local Discovery & Experience B2B2C. Quan hệ giữa người dùng, địa điểm, đối tác, thử thách, Dấu ấn, voucher, redemption và đối soát cần tính toàn vẹn dữ liệu và khả năng bảo trì lâu dài.
+
+Stack đã chốt gồm React + Vite + TypeScript + Tailwind CSS, Express + TypeScript, PostgreSQL + PostGIS, kiến trúc Modular Monolith, npm và nhánh phát triển `nyan`. ERD và schema được dành cho task System Architecture & ERD. ORM còn chờ lựa chọn. Dữ liệu MongoDB legacy được bảo toàn.
+
+Nguồn phê duyệt là yêu cầu **GoEase — Database Technology Decision** của chủ dự án. Các tham chiếu MongoDB trong PRD đã duyệt phản ánh phương án kỹ thuật tại thời điểm lập tài liệu. Quyết định này áp dụng cho Clean Rebuild và giữ nguyên phạm vi nghiệp vụ, tiêu chí nghiệm thu và UX đã duyệt.
+
 ### Quy trình Git cho phát triển solo
 
 Chủ dự án chỉ định duy trì ba nhánh trong đợt rebuild. `nyan` là nhánh phát triển duy nhất, `develop` giữ baseline và `main` giữ đến giai đoạn release. Sau khi nghiệm thu từng task, rà soát diff, chạy kiểm tra local, commit đúng phạm vi, push lên `origin/nyan` và cập nhật tiến độ. PR từ `nyan` vào `develop` cần nghiệm thu toàn bộ phiên bản mới. Nguồn phê duyệt là yêu cầu **Simplify Solo Development Workflow** ngày 26/11/2026. [Quy trình Git](../AGENTS.md#git-workflow)

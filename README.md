@@ -2,6 +2,10 @@
 
 **Nền tảng khám phá, trải nghiệm và nhận quyền lợi khi du lịch miền Tây.** GoEase bắt đầu từ Cần Thơ và ưu tiên người địa phương. [Nguồn đã duyệt](docs/README.md) · [Quy tắc repository](AGENTS.md)
 
+## Stack Clean Rebuild
+
+GoEase dùng React + Vite + TypeScript + Tailwind CSS ở frontend và Express + TypeScript ở backend theo kiến trúc Modular Monolith. PostgreSQL là cơ sở dữ liệu chính, PostGIS phục vụ nghiệp vụ địa lý và JSONB dùng cho dữ liệu linh hoạt khi phù hợp. DBeaver là công cụ quản trị cơ sở dữ liệu. Dùng npm cho workspace, localhost cho môi trường local và nhánh `nyan` để phát triển. [Quyết định kiến trúc](docs/DECISIONS.md#postgresql-cho-goease-clean-rebuild)
+
 ## Quy trình nhánh
 
 - Duy trì ba nhánh trong đợt rebuild. Phát triển phiên bản mới trên `nyan`, giữ `develop` làm baseline và giữ `main` đến giai đoạn release.
@@ -28,7 +32,25 @@ Web cần API đang chạy ở cổng cấu hình để kiểm tra health.
 
 Mở [GoEase](http://localhost:5181/), [API health](http://localhost:3000/api/v1/health) hoặc [health qua Vite](http://localhost:5181/api/v1/health). Vite chuyển tiếp `/api/` tới Express. Cổng mặc định của web và API lần lượt là `5181` và `3000`. Khi cần đổi cổng, đặt `GOEASE_WEB_PORT` hoặc `GOEASE_API_PORT` trong shell trước khi chạy. [Mẫu web](client/.env.example) · [Mẫu API](server/.env.example)
 
-Foundation dùng cấu hình từ môi trường tiến trình. API liveness trả HTTP 200 khi Express phản hồi. [Trạng thái database](http://localhost:3000/api/v1/health/db) trả HTTP 503 với mã `DATABASE_NOT_CONFIGURED` cho đến khi có lớp kết nối MongoDB.
+### Database Foundation
+
+Chạy PostgreSQL local và dùng một database riêng tên `goease`. Thay `goease_local` bằng role PostgreSQL của bạn. Driver `pg` 8.x đọc được tệp mật khẩu PostgreSQL local khi URL bỏ phần mật khẩu. Driver đã đánh dấu cách đọc tệp này là deprecated cho bản 9.
+
+```powershell
+$env:GOEASE_DATABASE_URL = 'postgresql://goease_local@localhost:5432/goease'
+npm run dev:api
+```
+
+Dùng cùng biến môi trường với `npm run dev` khi cần chạy cả web và API. Nếu truyền mật khẩu trong URL, mã hóa URL các ký tự đặc biệt và giữ thông tin xác thực trong môi trường local.
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| [Liveness](http://localhost:3000/api/v1/health) | HTTP 200 khi Express phản hồi, độc lập với database. |
+| [Database readiness](http://localhost:3000/api/v1/health/db) | HTTP 200 với `data.status = ready` khi PostgreSQL chạy thành công `SELECT 1`. |
+| Readiness thiếu URL | HTTP 503 với `DATABASE_NOT_CONFIGURED`. |
+| Readiness kết nối hoặc truy vấn lỗi | HTTP 503 với `DATABASE_UNAVAILABLE`. |
+
+Readiness hiện xác nhận đường kết nối và truy vấn PostgreSQL. Kiểm tra schema nghiệp vụ và PostGIS thuộc các giai đoạn dùng đến chúng.
 
 ## Kiểm tra và build
 

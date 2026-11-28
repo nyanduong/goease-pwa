@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import express, { type ErrorRequestHandler } from 'express';
-import type { ApiError, HealthResponse } from '@goease/contracts';
+import type {
+  ApiError,
+  DatabaseHealthResponse,
+  HealthResponse,
+} from '@goease/contracts';
 import { log } from './logger.js';
 
 const clientErrors = new Map<number, ApiError['error']>([
@@ -46,7 +50,7 @@ const handleError: ErrorRequestHandler = (
   } satisfies ApiError);
 };
 
-export function createApp(writeLog = log) {
+export function createApp(writeLog = log, checkDatabase?: () => Promise<void>) {
   const app = express();
   app.disable('x-powered-by');
   app.use((request, response, next) => {
@@ -77,14 +81,35 @@ export function createApp(writeLog = log) {
       data: { status: 'up', service: 'goease-api' },
     } satisfies HealthResponse);
   });
-  app.get('/api/v1/health/db', (_request, response) => {
-    response.status(503).json({
-      ok: false,
-      error: {
-        code: 'DATABASE_NOT_CONFIGURED',
-        message: 'No database connection is configured.',
-      },
-    } satisfies ApiError);
+  app.get('/api/v1/health/db', async (_request, response) => {
+    if (!checkDatabase) {
+      response.status(503).json({
+        ok: false,
+        error: {
+          code: 'DATABASE_NOT_CONFIGURED',
+          message: 'No database connection is configured.',
+        },
+      } satisfies ApiError);
+      return;
+    }
+
+    try {
+      await checkDatabase();
+    } catch {
+      response.status(503).json({
+        ok: false,
+        error: {
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'The database is not ready.',
+        },
+      } satisfies ApiError);
+      return;
+    }
+
+    response.json({
+      ok: true,
+      data: { status: 'ready', database: 'postgresql' },
+    } satisfies DatabaseHealthResponse);
   });
   app.use((_request, response) => {
     response.status(404).json({

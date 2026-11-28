@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { type AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
-import { apiErrorSchema, healthSchema } from '@goease/contracts';
+import {
+  apiErrorSchema,
+  databaseHealthSchema,
+  healthSchema,
+} from '@goease/contracts';
 import { createApp } from '../src/app.js';
 import { readConfig } from '../src/config.js';
 import type { log } from '../src/logger.js';
@@ -58,6 +62,52 @@ test('database status reports an unconfigured database', async () => {
   );
 });
 
+test('readiness follows the database and liveness stays up after a probe failure', async (t) => {
+  let databaseAvailable = false;
+  const sensitiveDetail = 'private-connection-details';
+  const databaseEvents: Parameters<typeof log>[] = [];
+  const checkedServer = createApp(
+    (...entry) => databaseEvents.push(entry),
+    async () => {
+      if (!databaseAvailable) throw new Error(sensitiveDetail);
+    },
+  ).listen(0, '127.0.0.1');
+  t.after(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        checkedServer.close((error) => (error ? reject(error) : resolve()));
+      }),
+  );
+  await once(checkedServer, 'listening');
+  const checkedOrigin = `http://127.0.0.1:${(checkedServer.address() as AddressInfo).port}`;
+
+  const unavailable = await fetch(`${checkedOrigin}/api/v1/health/db`);
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+  const body = await unavailable.text();
+  assert.equal(
+    apiErrorSchema.parse(JSON.parse(body)).error.code,
+    'DATABASE_UNAVAILABLE',
+  );
+  assert.doesNotMatch(body, /private-connection-details/);
+  assert.doesNotMatch(
+    JSON.stringify(databaseEvents),
+    /private-connection-details/,
+  );
+
+  const live = await fetch(`${checkedOrigin}/api/v1/health`);
+  assert.equal(live.status, 200);
+  healthSchema.parse(await live.json());
+
+  databaseAvailable = true;
+  const ready = await fetch(`${checkedOrigin}/api/v1/health/db`);
+  assert.equal(ready.status, 200);
+  assert.deepEqual(databaseHealthSchema.parse(await ready.json()), {
+    ok: true,
+    data: { status: 'ready', database: 'postgresql' },
+  });
+});
+
 test('unknown paths and invalid JSON return safe error envelopes', async () => {
   const unknown = await fetch(
     `${origin}/example-private-path?query=example-private-query`,
@@ -96,12 +146,36 @@ test('unknown paths and invalid JSON return safe error envelopes', async () => {
 });
 
 test('configuration defaults to loopback, validates port boundaries and hides invalid input', () => {
-  assert.deepEqual(readConfig({}), { host: 'localhost', port: 3000 });
+  assert.deepEqual(readConfig({}), {
+    host: 'localhost',
+    port: 3000,
+    databaseUrl: undefined,
+  });
   assert.equal(readConfig({ GOEASE_API_PORT: '65535' }).port, 65535);
   for (const port of ['', '0', '65536', '1e3', 'example-invalid-value']) {
     assert.throws(
       () => readConfig({ GOEASE_API_PORT: port }),
       /^Error: GOEASE_API_PORT must be an integer between 1 and 65535\.$/,
+    );
+  }
+});
+
+test('database configuration requires an explicit PostgreSQL role and database', () => {
+  assert.equal(readConfig({ GOEASE_DATABASE_URL: ' ' }).databaseUrl, undefined);
+  const databaseUrl = 'postgresql://goease_local@localhost:5432/goease';
+  assert.equal(
+    readConfig({ GOEASE_DATABASE_URL: databaseUrl }).databaseUrl,
+    databaseUrl,
+  );
+  for (const url of [
+    'not-a-url',
+    'https://role:private-password@localhost/goease',
+    'postgresql://localhost/goease',
+    'postgresql://role@localhost/',
+  ]) {
+    assert.throws(
+      () => readConfig({ GOEASE_DATABASE_URL: url }),
+      /^Error: GOEASE_DATABASE_URL must be a PostgreSQL URL with a host, role and database\.$/,
     );
   }
 });

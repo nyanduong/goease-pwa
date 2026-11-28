@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { readConfig } from './config.js';
+import { createDatabasePool } from './database.js';
 import { log } from './logger.js';
 
 function main() {
@@ -16,7 +17,15 @@ function main() {
     return;
   }
 
-  const server = createServer(createApp());
+  const database = config.databaseUrl
+    ? createDatabasePool(config.databaseUrl)
+    : undefined;
+  const checkDatabase = database
+    ? async () => {
+        await database.query('SELECT 1');
+      }
+    : undefined;
+  const server = createServer(createApp(log, checkDatabase));
   let stopping = false;
 
   function shutdown(signal: NodeJS.Signals) {
@@ -31,10 +40,17 @@ function main() {
     }, 5000);
     deadline.unref();
 
-    server.close((error) => {
-      clearTimeout(deadline);
-      process.off('SIGINT', shutdown);
-      process.off('SIGTERM', shutdown);
+    server.close(async (error) => {
+      try {
+        await database?.end();
+      } catch {
+        log('error', 'database.shutdown_failed');
+        process.exitCode = 1;
+      } finally {
+        clearTimeout(deadline);
+        process.off('SIGINT', shutdown);
+        process.off('SIGTERM', shutdown);
+      }
       if (error) {
         log('error', 'api.shutdown_failed');
         process.exitCode = 1;

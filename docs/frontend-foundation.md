@@ -4,7 +4,7 @@ GoEase ưu tiên người địa phương tìm trải nghiệm cuối tuần t�
 
 ## Kiến trúc
 
-Một ứng dụng web theo domain gọi `/api/v1` cùng origin qua Vite proxy. [Contracts](../packages/contracts/) chia sẻ hai schema health và lỗi API. [Express](../server/) phục vụ health, cấp request ID và ghi log có cấu trúc. MongoDB qua Mongoose là định hướng cho phần dữ liệu ở giai đoạn sau.
+Một ứng dụng web theo domain gọi `/api/v1` cùng origin qua Vite proxy. [Contracts](../packages/contracts/) chia sẻ schema liveness, database readiness và lỗi API. [Express](../server/) phục vụ health, cấp request ID và ghi log có cấu trúc. Database Foundation dùng PostgreSQL để kiểm tra readiness. PostGIS phục vụ các nghiệp vụ địa lý ở giai đoạn sau. [Quyết định kiến trúc](DECISIONS.md#postgresql-cho-goease-clean-rebuild)
 
 Task 02 đưa giao diện đã nghiệm thu của Task 01 vào [client/](../client/) và thiết lập API tối giản. Cả hai chạy bằng `npm run dev`.
 
@@ -20,7 +20,7 @@ Task 02 đưa giao diện đã nghiệm thu của Task 01 vào [client/](../clie
 | Vận hành · ADM                  | Backend cũ có admin danh mục, review, jobs và audit.                                        | Đánh giá phần dùng lại, lấp khoảng trống hỗ trợ, phân quyền và nghiệp vụ thương mại đã được chốt.                                                   |
 | Đối soát và đo lường · COM, NFR | Có log request, audit và liveness.                                                          | Xây bằng chứng thương mại, bảng kê theo điều khoản đã phê duyệt và đo lường theo consent. Theo dõi readiness và khả năng khôi phục.                 |
 
-Các đường dẫn implementation cũ trong bảng dùng để tra cứu tại checkpoint. Baseline hiện tại xác minh liveness và trạng thái database chưa cấu hình. Phạm vi Commercial V1 còn các mục DEC-09 và Q01–Q12 trong [Decision log](DECISIONS.md). Các phần phụ thuộc quyết định còn mở cần xác nhận trước khi triển khai.
+Các đường dẫn implementation cũ trong bảng dùng để tra cứu tại checkpoint. Baseline hiện tại có liveness và readiness theo [cấu hình PostgreSQL local](../README.md#database-foundation). Phạm vi Commercial V1 còn các mục DEC-09 và Q01–Q12 trong [Decision log](DECISIONS.md). Các phần phụ thuộc quyết định còn mở cần xác nhận trước khi triển khai.
 
 ## Cấu trúc Traveler Foundation
 
@@ -50,7 +50,7 @@ Chạy `npm ci` rồi `npm run dev` từ root. Web ở [localhost:5181](http://l
 | Lời gọi                 | Kết quả foundation                                          |
 | ----------------------- | ----------------------------------------------------------- |
 | `GET /api/v1/health`    | HTTP 200, `ok: true`, `status: up` và `service: goease-api` |
-| `GET /api/v1/health/db` | HTTP 503, `ok: false`, `DATABASE_NOT_CONFIGURED`            |
+| `GET /api/v1/health/db` | HTTP 200, `ready` khi truy vấn PostgreSQL thành công. HTTP 503 với `DATABASE_NOT_CONFIGURED` hoặc `DATABASE_UNAVAILABLE` khi thiếu cấu hình hoặc probe thất bại. |
 | Route không có          | HTTP 404, `ok: false`, `NOT_FOUND`                          |
 
 Express cấp `X-Request-Id` cho mỗi phản hồi. Trình duyệt dùng liveness để hiển thị trạng thái kết nối API. Liveness và trạng thái database có thể xem trực tiếp trên cổng `3000` hoặc qua proxy trên cổng `5181`.

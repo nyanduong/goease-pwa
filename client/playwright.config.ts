@@ -14,6 +14,10 @@ export default defineConfig({
     command: 'npm run dev',
     url: `${webUrl}/api/v1/health`,
     reuseExistingServer: false,
-    env: { GOEASE_WEB_PORT: '5191', GOEASE_API_PORT: '3011' },
+    env: {
+      GOEASE_WEB_PORT: '5191',
+      GOEASE_API_PORT: '3011',
+      GOEASE_DATABASE_URL: '',
+    },
   },
 });
