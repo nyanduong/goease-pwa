@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Link,
-  Navigate,
-  Outlet,
-  useLocation,
-  useNavigate,
-} from 'react-router';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -60,6 +54,7 @@ export function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const previousPath = useRef(pathname);
 
@@ -116,9 +111,12 @@ export function AdminLayout() {
 
   async function handleLogout() {
     setLoggingOut(true);
+    setLogoutError(null);
     try {
       await logout();
       navigate('/dang-nhap', { replace: true });
+    } catch {
+      setLogoutError('Chưa đăng xuất được. Vui lòng thử lại.');
     } finally {
       setLoggingOut(false);
     }
@@ -184,9 +182,7 @@ export function AdminLayout() {
             <button
               type="button"
               onClick={() => setCollapsed((c) => !c)}
-              aria-label={
-                collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'
-              }
+              aria-label={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
               className="hidden size-8 place-items-center rounded-icon-tile text-selection-soft hover:bg-hero-media lg:grid"
             >
               {collapsed ? (
@@ -362,6 +358,14 @@ export function AdminLayout() {
           tabIndex={-1}
           className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8"
         >
+          {logoutError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-field bg-warm-surface p-3 text-sm text-warm-ink"
+            >
+              {logoutError}
+            </p>
+          )}
           <Outlet />
         </main>
       </div>

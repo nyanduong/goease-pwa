@@ -20,7 +20,8 @@
     "db:migrate": "tsx server/src/infrastructure/migrate.ts",
     "db:seed:discovery": "tsx --env-file-if-exists=server/.env server/src/modules/discovery/seeds/discovery.seed.ts",
     "admin:bootstrap": "tsx server/src/modules/identity/identity.bootstrap.ts",
-    "test:e2e:identity": "playwright test --config client/playwright.identity.config.ts"
+    "test:e2e:identity": "playwright test --config client/playwright.identity.config.ts",
+    "test:e2e:discovery": "playwright test --config client/playwright.discovery.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

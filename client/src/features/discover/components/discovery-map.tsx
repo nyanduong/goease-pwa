@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -54,8 +54,10 @@ export function DiscoveryMap({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [bboxDirty, setBboxDirty] = useState(false);
 
-  const mappableItems = items.filter(
-    (item) => item.locationVerified && item.location !== null,
+  const mappableItems = useMemo(
+    () =>
+      items.filter((item) => item.locationVerified && item.location !== null),
+    [items],
   );
   const selectedItem =
     mappableItems.find((item) => item.id === selectedId) ?? mappableItems[0];
@@ -116,14 +118,12 @@ export function DiscoveryMap({
 
     if (mappableItems.length === 0) return;
 
-    const bounds = L.latLngBounds([]);
     for (const item of mappableItems) {
       if (!item.location) continue;
       const latLng: [number, number] = [
         item.location.latitude,
         item.location.longitude,
       ];
-      bounds.extend(latLng);
       const marker = L.marker(latLng, {
         icon: createPinIcon(item.id === selectedItem?.id),
         title: item.title,
@@ -131,14 +131,31 @@ export function DiscoveryMap({
       marker.on('click', () => {
         setSelectedId(item.id);
       });
+      marker.on('keydown', ({ originalEvent }) => {
+        if (originalEvent.key === 'Enter' || originalEvent.key === ' ') {
+          L.DomEvent.stop(originalEvent);
+          setSelectedId(item.id);
+        }
+      });
       marker.addTo(group);
     }
+  }, [mappableItems, selectedItem?.id]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const bounds = L.latLngBounds(
+      mappableItems.flatMap((item): [number, number][] =>
+        item.location
+          ? [[item.location.latitude, item.location.longitude]]
+          : [],
+      ),
+    );
     if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate: false });
       setBboxDirty(false);
     }
-  }, [mappableItems, selectedItem?.id]);
+  }, [mappableItems]);
 
   function handleSearchCurrentArea() {
     const map = mapRef.current;
@@ -189,7 +206,11 @@ export function DiscoveryMap({
           role="alert"
           className="flex items-start gap-2 rounded-field bg-warm-surface px-3.5 py-2.5 text-xs font-medium text-warm-ink"
         >
-          <WarningCircleIcon size={18} className="shrink-0" aria-hidden="true" />
+          <WarningCircleIcon
+            size={18}
+            className="shrink-0"
+            aria-hidden="true"
+          />
           <span>
             Không tải được lớp nền bản đồ từ OpenStreetMap. Bạn vẫn có thể xem
             danh sách điểm và mở chỉ đường bên dưới.

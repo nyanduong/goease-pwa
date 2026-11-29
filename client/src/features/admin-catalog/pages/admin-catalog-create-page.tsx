@@ -71,6 +71,13 @@ export function AdminCatalogCreatePage() {
       {metadata.status === 'error' && (
         <div className="rounded-card bg-warm-surface p-4 text-xs text-warm-ink">
           {metadata.error}
+          <button
+            type="button"
+            onClick={metadata.retry}
+            className="ml-3 font-semibold underline"
+          >
+            Thử lại
+          </button>
         </div>
       )}
 

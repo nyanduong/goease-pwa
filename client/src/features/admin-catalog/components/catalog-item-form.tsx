@@ -42,9 +42,7 @@ export function CatalogItemForm({
   );
   const [title, setTitle] = useState(initialItem?.title ?? '');
   const [slug, setSlug] = useState(initialItem?.slug ?? '');
-  const [slugEditedManually, setSlugEditedManually] = useState(
-    mode === 'edit',
-  );
+  const [slugEditedManually, setSlugEditedManually] = useState(mode === 'edit');
   const [summary, setSummary] = useState(initialItem?.summary ?? '');
   const [description, setDescription] = useState(
     initialItem?.description ?? '',
@@ -282,9 +280,8 @@ export function CatalogItemForm({
     setIsDirty(false);
     try {
       await onSubmit(payload);
-    } catch (err) {
+    } catch {
       setIsDirty(true);
-      throw err;
     }
   }
 
@@ -620,9 +617,7 @@ export function CatalogItemForm({
               value={priceStatus}
               onChange={(e) => {
                 markDirty();
-                setPriceStatus(
-                  e.target.value as 'unknown' | 'free' | 'known',
-                );
+                setPriceStatus(e.target.value as 'unknown' | 'free' | 'known');
               }}
               className="min-h-9 rounded-field border border-control-border bg-surface px-2.5 text-xs text-ink"
             >

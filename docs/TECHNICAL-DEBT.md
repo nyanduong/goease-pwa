@@ -9,6 +9,7 @@ Tiếp tục chạy typecheck, lint, test và build local phù hợp với từn
 
 ## M1 Discovery — phần còn lại của V1
 
+- Admin Layout/Catalog: chủ dự án tạm chấp nhận UI ngày 30/11/2026 để ưu tiên chức năng. Chất lượng thẩm mỹ chưa đạt kỳ vọng cuối cùng; refine ở task riêng, không chặn đóng M1 sau kiểm chứng chức năng. Giữ E2/logo G, không mở rộng scope Admin. Nguồn: yêu cầu “CLOSE M1 & IMPLEMENT M2.01 OUTINGS”.
 - DISC-06: sponsored placement/nhãn cần căn cứ chiến dịch và duyệt thương mại. Backend M1 chưa tạo ranking tài trợ.
 - DISC-07: phản ánh sai/hết hạn + queue/trạng thái cần SupportCase/Operations; vẫn thuộc V1, chưa triển khai trong M1.
 - ADM-02/05: catalog thủ công đã có; import/dedup nâng cao và worker/enrichment monitoring chưa triển khai.

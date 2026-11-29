@@ -132,9 +132,22 @@ export function evaluateWorkflowReadiness(
       'Mục này có thông tin giá nhưng chưa có nguồn xác nhận cho phạm vi Giá.',
     );
   }
-  if (item.schedule.status !== 'unknown' && !coveredScopes.has('schedule')) {
+  if (
+    (item.schedule.status !== 'unknown' || item.kind === 'event') &&
+    !coveredScopes.has('schedule')
+  ) {
     verifyBlockers.push(
       'Mục này có lịch hoạt động nhưng chưa có nguồn xác nhận cho phạm vi Lịch hoạt động.',
+    );
+  }
+  if (
+    item.sources.some(
+      (source) =>
+        source.outcome !== 'rejected' && source.rights !== 'permitted',
+    )
+  ) {
+    verifyBlockers.push(
+      'Cần xử lý các nguồn chưa có quyền sử dụng trước khi xác minh.',
     );
   }
   if (item.images.length > 0) {
@@ -157,6 +170,7 @@ export function evaluateWorkflowReadiness(
   if (item.verification !== 'verified') {
     publishBlockers.push('Cần hoàn tất bước Xác minh trước khi xuất bản.');
   }
+  publishBlockers.push(...verifyBlockers);
 
   return {
     hasConfirmedContent,

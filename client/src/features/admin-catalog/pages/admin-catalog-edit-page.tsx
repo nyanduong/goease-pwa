@@ -108,7 +108,10 @@ export function AdminCatalogEditPage() {
         <div className="flex gap-3">
           <button
             type="button"
-            onClick={() => void loadItem()}
+            onClick={() => {
+              void loadItem();
+              if (metadata.status === 'error') metadata.retry();
+            }}
             className="action-button"
           >
             Thử lại

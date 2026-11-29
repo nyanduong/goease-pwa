@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   ArrowClockwiseIcon,
@@ -41,9 +41,17 @@ export function SearchPage() {
   const [attempt, setAttempt] = useState(0);
 
   const [listState, setListState] = useState<
-    | { status: 'loading'; data: CatalogListResponse['data'] | null; error: null }
+    | {
+        status: 'loading';
+        data: CatalogListResponse['data'] | null;
+        error: null;
+      }
     | { status: 'ready'; data: CatalogListResponse['data']; error: null }
-    | { status: 'error'; data: CatalogListResponse['data'] | null; error: string }
+    | {
+        status: 'error';
+        data: CatalogListResponse['data'] | null;
+        error: string;
+      }
   >({ status: 'loading', data: null, error: null });
 
   const [mapItems, setMapItems] = useState<CatalogItem[]>([]);
@@ -54,15 +62,14 @@ export function SearchPage() {
   }>({ total: 0, hasNextPage: false, page: 1 });
   const [mapLoading, setMapLoading] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
+  const mapRequestVersion = useRef(0);
+  const mapLoadMoreController = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setDraftQuery(filters.q);
   }, [filters.q]);
 
-  function updateFilters(
-    patch: Partial<SearchFilterState>,
-    resetPage = true,
-  ) {
+  function updateFilters(patch: Partial<SearchFilterState>, resetPage = true) {
     const next: SearchFilterState = {
       ...filters,
       ...patch,
@@ -109,6 +116,8 @@ export function SearchPage() {
   }, [filters, attempt]);
 
   useEffect(() => {
+    mapRequestVersion.current += 1;
+    mapLoadMoreController.current?.abort();
     if (filters.view !== 'map') return;
     const controller = new AbortController();
     setMapLoading(true);
@@ -137,14 +146,20 @@ export function SearchPage() {
           setMapLoading(false);
         }
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      mapLoadMoreController.current?.abort();
+    };
   }, [filters, bbox, attempt]);
 
   async function handleLoadMoreMap() {
     if (!mapMeta.hasNextPage || mapLoading) return;
     setMapLoading(true);
+    setMapError(null);
     const nextPage = mapMeta.page + 1;
     const controller = new AbortController();
+    mapLoadMoreController.current = controller;
+    const requestVersion = mapRequestVersion.current;
     try {
       const data = await fetchDiscoveryMap(
         {
@@ -155,6 +170,11 @@ export function SearchPage() {
         },
         controller.signal,
       );
+      if (
+        controller.signal.aborted ||
+        requestVersion !== mapRequestVersion.current
+      )
+        return;
       setMapItems((prev) => {
         const seen = new Set(prev.map((i) => i.id));
         const merged = [...prev];
@@ -169,9 +189,19 @@ export function SearchPage() {
         page: data.page,
       });
     } catch {
-      setMapError('Không thể tải thêm điểm trên bản đồ.');
+      if (
+        !controller.signal.aborted &&
+        requestVersion === mapRequestVersion.current
+      ) {
+        setMapError('Không thể tải thêm điểm trên bản đồ.');
+      }
     } finally {
-      setMapLoading(false);
+      if (
+        !controller.signal.aborted &&
+        requestVersion === mapRequestVersion.current
+      ) {
+        setMapLoading(false);
+      }
     }
   }
 
@@ -190,7 +220,9 @@ export function SearchPage() {
 
   function handleRequestGps() {
     if (!navigator.geolocation) {
-      setGpsNotice('Trình duyệt không hỗ trợ định vị. Hãy chọn khu vực thủ công.');
+      setGpsNotice(
+        'Trình duyệt không hỗ trợ định vị. Hãy chọn khu vực thủ công.',
+      );
       return;
     }
     setGpsNotice('Đang xin vị trí hiện tại…');
@@ -552,7 +584,10 @@ export function SearchPage() {
 
       {/* Search bar + Sort + Mobile Filter Toggle */}
       <div className="flex flex-wrap items-center gap-2">
-        <form onSubmit={handleSearchSubmit} className="flex min-w-[220px] flex-1 gap-2">
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex min-w-[220px] flex-1 gap-2"
+        >
           <div className="relative flex-1">
             <MagnifyingGlassIcon
               size={18}
@@ -599,7 +634,9 @@ export function SearchPage() {
           className="inline-flex min-h-11 items-center gap-1.5 rounded-field border border-control-border bg-surface px-3.5 text-xs font-bold text-ink lg:hidden"
         >
           <FunnelIcon size={16} aria-hidden="true" />
-          <span>Bộ lọc{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+          <span>
+            Bộ lọc{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </span>
         </button>
       </div>
 
@@ -682,8 +719,8 @@ export function SearchPage() {
                     </p>
                     {filters.when !== 'any' && (
                       <p className="text-[11px]">
-                        Bộ lọc ngày kiểm tra giao lịch, không đồng nghĩa đang
-                        mở cửa.
+                        Bộ lọc ngày kiểm tra giao lịch, không đồng nghĩa đang mở
+                        cửa.
                       </p>
                     )}
                   </div>

@@ -7,7 +7,13 @@ import {
   formatSourceOutcomeLabel,
 } from '../utils/admin-labels';
 
-const ALL_SCOPES = ['content', 'location', 'price', 'schedule', 'media'] as const;
+const ALL_SCOPES = [
+  'content',
+  'location',
+  'price',
+  'schedule',
+  'media',
+] as const;
 
 interface SourceEvidencePanelProps {
   item: AdminCatalogItem;
@@ -96,12 +102,16 @@ export function SourceEvidencePanel({
       outcome,
       reviewNote: reviewNote.trim() || null,
     };
-    if (editingId === 'new') {
-      await onAddSource(payload);
-    } else if (editingId) {
-      await onUpdateSource(editingId, payload);
+    try {
+      if (editingId === 'new') {
+        await onAddSource(payload);
+      } else if (editingId) {
+        await onUpdateSource(editingId, payload);
+      }
+      setEditingId(null);
+    } catch {
+      // The page displays the API error. Keep entered evidence available for retry.
     }
-    setEditingId(null);
   }
 
   return (
@@ -128,8 +138,8 @@ export function SourceEvidencePanel({
 
       {item.sources.length === 0 ? (
         <div className="rounded-field border border-divider bg-canvas p-4 text-xs text-ink-secondary">
-          Chưa có nguồn xác minh nào. Hãy bấm <strong>Thêm nguồn</strong> để
-          bổ sung tài liệu đối chiếu trước khi xác minh.
+          Chưa có nguồn xác minh nào. Hãy bấm <strong>Thêm nguồn</strong> để bổ
+          sung tài liệu đối chiếu trước khi xác minh.
         </div>
       ) : (
         <ul className="grid gap-2.5">

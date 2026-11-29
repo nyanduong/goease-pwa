@@ -82,3 +82,9 @@ Triển khai dùng `pg`, migration SQL `003_discovery.sql`, 13 bảng có consum
 Chủ dự án cũng chỉ đạo dùng kết nối quản trị DBeaver và sau đó cho phép xử lý đầy đủ quyền local để bật PostGIS. Kết nối DBeaver hiện có dùng role ứng dụng, nên setup sử dụng quyền quản trị Windows cho thao tác database local một lần; đã khôi phục cấu hình xác thực sau setup. Không thay quyền role ứng dụng, không reset Identity/MongoDB.
 
 DISC-06 và DISC-07 tiếp tục nằm trong V1: sponsored placement chờ nghiệp vụ thương mại; phản ánh catalog/queue chờ SupportCase/Operations. Dữ liệu pilot, chủ thể vận hành/xác minh Q01–Q02 và các điều kiện release vẫn PENDING ngoài phần facts nguồn mở M1. [Prompt bàn giao](discovery-antigravity-handoff.md).
+
+## Đóng M1 và giao M2.01 Outings — 30/11/2026
+
+Nguồn phê duyệt: yêu cầu **GOEASE — CLOSE M1 & IMPLEMENT M2.01 OUTINGS** do chủ dự án đính kèm trong chat. Chủ dự án tạm chấp nhận giao diện Admin Layout/Catalog hiện tại để ưu tiên chức năng; thẩm mỹ sẽ refine sau, không redesign Admin trong task này. Cho phép Codex sửa lỗi chức năng/bảo mật/mất dữ liệu, review bằng subagents, chạy kiểm chứng rồi commit/push M1 lên `origin/nyan` và tự chuyển M2.01. Các yêu cầu PRD còn PENDING không được coi là đã hoàn thành khi đóng M1.
+
+M2.01 được giao triển khai OUT-01–04: PostgreSQL/pg, versioned SQL cho Outing/OutingItem/phần ShareLink của Outing, contracts và backend có ownership, validation, concurrency và chia sẻ read-only. Nháp Guest được bảo toàn qua đăng nhập; không mở Trip/AI Planner, Dấu ấn, Rewards, booking, thanh toán hoặc nhóm đồng chỉnh sửa. Chủ dự án không nghiệm thu backend thủ công; Codex phải dùng subagents và integration tests PostgreSQL, commit/push và xác minh remote SHA trước khi dùng Computer Use giao Antigravity làm frontend. Frontend chỉ commit/push sau nghiệm thu riêng của chủ dự án. Dừng sau bàn giao thành công; không tạo branch/PR, không đụng main/develop, CI/CD hoặc Stitch/Figma.

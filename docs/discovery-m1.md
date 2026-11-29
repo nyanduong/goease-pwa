@@ -1,6 +1,6 @@
 # M1 Discovery — backend và tích hợp frontend
 
-Phạm vi theo yêu cầu chủ dự án **GOEASE — M1 DISCOVERY: BACKEND IMPLEMENTATION & ANTIGRAVITY HANDOFF**, ngày 30/11/2026. Backend phục vụ DISC-01–05, phần Catalog của ADM-02 và NFR-08/09. Không mở milestone khác. Frontend do Antigravity triển khai sau commit/push backend; tài liệu này không xác nhận frontend đã hoàn thành.
+Phạm vi theo yêu cầu chủ dự án **GOEASE — M1 DISCOVERY: BACKEND IMPLEMENTATION & ANTIGRAVITY HANDOFF**, ngày 30/11/2026. Backend phục vụ DISC-01–05, phần Catalog của ADM-02 và NFR-08/09. Frontend do Antigravity triển khai. **M1 đã đóng về phạm vi chức năng được kiểm chứng** theo yêu cầu tiếp nối “CLOSE M1 & IMPLEMENT M2.01 OUTINGS”; xem kết quả final review bên dưới. Không đồng nhất mốc này với việc hoàn thành mọi yêu cầu Commercial V1.
 
 ## Chạy local
 
@@ -181,3 +181,23 @@ Chủ dự án yêu cầu “commit & pushs lên nyan giùm” trong chat, cho p
 Kiểm tra trước commit: `git diff --check`, `npm run typecheck`, `npm run lint`, `npm run build` và `npm run test:e2e` đều PASS (3/3 Playwright). Build cảnh báo JS chunk 882.96 kB, gzip 242.33 kB.
 
 Playwright lần này chạy không kết nối database, kiểm tra shell desktop/mobile, keyboard/deep link và feed lỗi/retry với response giả lập. Chưa chạy lại luồng Admin ghi dữ liệu, Discovery với PostgreSQL thật, Identity E2E hoặc provider live trong lần commit này. Kết quả backend phía trên thuộc lần kiểm chứng trước, không phải bằng chứng mới cho frontend.
+
+## Final review và đóng M1 — 30/11/2026
+
+Frontend checkpoint `069f8fa` đã nằm trên nyan trước lần review này. Chủ dự án tạm chấp nhận Admin UI và yêu cầu ưu tiên chức năng; phần thẩm mỹ được hoãn trong [TECHNICAL-DEBT.md](TECHNICAL-DEBT.md), không redesign Admin.
+
+Ba subagents đã review frontend, review backend/fixture safety và kiểm chứng browser độc lập. Các lỗi đã sửa: map bị fit lại khi pan/chọn marker, tải thêm map trộn response filter cũ, marker chưa chọn được bằng Enter/Space, form nguồn đóng mất dữ liệu sau conflict/mất mạng, lỗi lưu catalog không được bắt đầy đủ, thiếu retry metadata/logout feedback và điều kiện verify UI chưa phản ánh đủ lịch sự kiện/quyền nguồn. Không thay authorization, schema hoặc nghiệp vụ Discovery.
+
+| Kiểm tra cuối task | Kết quả thực tế |
+| --- | --- |
+| `npm test` với PostgreSQL/PostGIS local `_test` và Mailpit | **26/26 PASS, 0 skip**; Identity, Discovery, migration, seed và bootstrap. |
+| `npm run test:e2e:identity` | **3/3 PASS**, account/recovery/password và session tại 1280/390 px, DB/SMTP thật. |
+| `npm run test:e2e` | **5/5 PASS**: shell và 2 regression tests mô phỏng HTTP cho response map cũ, form nguồn sau 409/mất mạng. Fixtures HTTP không ghi DB. |
+| `npm run test:e2e:discovery` | **5/5 PASS, 0 skip** trên source ổn định: guest/Traveler bị chặn route/API Admin; Admin login về `/admin`, không dùng Traveler Layout; create/edit/source/verify/publish/unpublish và public detail ở 1280/390 px; search/filter/page2/map 50→55, pan, Enter/Space và bbox. |
+| `npm run typecheck`, `npm run lint`, `npm run build`, `git diff --check` | PASS. Build clean; frontend chunk 884.02 kB vẫn là nợ bundle đã có. Source graph 30 file backend không thiếu import/cycle và khớp clean output. |
+| Database ứng dụng, chỉ đọc | 10 published không mang dấu fixture, không dùng nguồn `example.test`/synthetic; 4 fixture ở draft. Không xóa hoặc chỉnh catalog/tài khoản. |
+| Localhost đang chạy, kiểm tra chỉ đọc | Trang search/map trả 200, hiển thị 4 marker từ dữ liệu public thực. |
+
+Suite mới dùng `GOEASE_TEST_DATABASE_URL` bắt buộc local kết thúc `_test`; tạo schema riêng, 55 catalog có nhãn TEST FIXTURE và accounts `example.test`, rồi dọn đúng schema sở hữu. Chạy từ root bằng `npm run test:e2e:discovery`; API/browser kiểm chứng dùng cổng 3013/5193. Screenshots local tại `test-results/discovery/admin-{1280,390}.png` và `map-{1280,390}.png` (gitignored). Không chạy build/typecheck ghi lại contracts/dist đồng thời với browser suite vì Vite có thể reload giữa thao tác.
+
+Các lượt test phát hiện lỗi/selector chưa được tính là PASS; kết quả bảng là lượt chạy lại cuối cùng sau sửa. DISC-06/07, import/dedup nâng cao/worker, pilot Q01/Q02, Google live, Q10 và các điều kiện release vẫn PENDING theo tài liệu hiện có.

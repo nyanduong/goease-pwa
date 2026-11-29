@@ -104,7 +104,8 @@ export function AdminCatalogDetailPage() {
       }
       setFeedback({
         tone: 'error',
-        message: err.serverMessage ?? 'Thao tác chưa hoàn tất. Vui lòng thử lại.',
+        message:
+          err.serverMessage ?? 'Thao tác chưa hoàn tất. Vui lòng thử lại.',
       });
       return;
     }
@@ -128,6 +129,7 @@ export function AdminCatalogDetailPage() {
       });
     } catch (err) {
       handleMutationError(err);
+      throw err;
     } finally {
       setBusy(false);
     }
@@ -154,6 +156,7 @@ export function AdminCatalogDetailPage() {
       });
     } catch (err) {
       handleMutationError(err);
+      throw err;
     } finally {
       setBusy(false);
     }
@@ -497,7 +500,9 @@ export function AdminCatalogDetailPage() {
               </dd>
             </div>
             <div className="grid grid-cols-[120px_1fr] gap-2">
-              <dt className="font-semibold text-ink-secondary">Giá tham khảo</dt>
+              <dt className="font-semibold text-ink-secondary">
+                Giá tham khảo
+              </dt>
               <dd className="text-ink">{formatPriceLabel(item.price)}</dd>
             </div>
             <div className="grid grid-cols-[120px_1fr] gap-2">
@@ -512,7 +517,9 @@ export function AdminCatalogDetailPage() {
             </div>
             <div className="grid grid-cols-[120px_1fr] gap-2">
               <dt className="font-semibold text-ink-secondary">Địa chỉ</dt>
-              <dd className="text-ink">{item.address ?? 'Chưa có thông tin'}</dd>
+              <dd className="text-ink">
+                {item.address ?? 'Chưa có thông tin'}
+              </dd>
             </div>
             <div className="grid grid-cols-[120px_1fr] gap-2">
               <dt className="font-semibold text-ink-secondary">Tọa độ</dt>
