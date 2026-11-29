@@ -36,6 +36,20 @@ Database Foundation uses `GOEASE_DATABASE_URL` to connect to PostgreSQL and chec
 - Keep loading, empty, failure, and retry behavior usable. A failure in an external provider must not be reported as successful AI generation or confirmed payment. Label development fixtures clearly.
 - Model money/order history independently from editable itineraries when commerce is implemented. Do not infer a booking or payment state model before that BR is established.
 
+## Frontend feature structure
+
+Organize each new React feature under `client/src/features/<feature-name>/`. Create the relevant subdirectories as soon as the feature has code for them, even when a directory starts with one file.
+
+- `pages/` holds feature screens registered in the router. Use matching names such as `discover-page.tsx` and `DiscoverPage`.
+- `components/` holds UI components owned by the feature.
+- `api/` holds feature-specific HTTP functions.
+- `hooks/` holds custom React hooks for feature state, effects, or interaction flows.
+- `utils/` holds pure feature helpers that have been extracted from pages, components, or hooks.
+
+Create directories for code the feature actually needs. Keep component-local state and trivial logic close to their consumer. Put cross-feature code in `client/src/shared/` once multiple features use it. Keep app-wide status pages such as the 404 and route error pages in `client/src/pages/`, and register routes in `client/src/app/router.tsx`.
+
+Use [Identity](client/src/features/identity/) as the reference for this structure.
+
 ## Verification and handoff
 
 Run the relevant checks available in the repository. Check package scripts and their targets before running commands that write to a database, call an external provider, or change deployment state.

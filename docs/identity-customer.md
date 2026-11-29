@@ -2,6 +2,8 @@
 
 Chủ dự án nghiệm thu phần local M0.05B trên `nyan` ngày 30/11/2026 sau khi sửa lỗi phản hồi rỗng và đổi mật khẩu tối thiểu thành 6 ký tự. Google provider runtime và Q10 vẫn PENDING như ghi dưới đây.
 
+Bước tiếp theo của M0.05B trên `nyan` cập nhật giao diện đăng nhập, khôi phục mật khẩu và hồ sơ. Mã frontend Identity được chia thành `pages/`, `components/`, `api/`, `hooks/` và `utils/`. Quy ước cho feature mới nằm trong [AGENTS.md](../AGENTS.md#frontend-feature-structure).
+
 ## Local
 
 ```powershell

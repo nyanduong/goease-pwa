@@ -81,7 +81,7 @@ server/src/modules/identity/
   identity.crypto.ts
   identity.bootstrap.ts
 server/test/identity.test.ts
-client/src/features/identity/account-page.tsx
+client/src/features/identity/pages/account-page.tsx
 ```
 
 Giao diện dùng layout Traveler, logo G và tokens E2 hiện có. Routes gồm /toi, /dang-nhap, /dang-ky, /xac-minh và /admin.
