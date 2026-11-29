@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { createApp } from '../src/app.js';
-import { createDatabasePool } from '../src/infrastructure/database.js';
+import { testDatabase } from './test-database.js';
 import { migrate } from '../src/infrastructure/migrate.js';
 import { digest } from '../src/modules/identity/identity.crypto.js';
 
@@ -14,7 +14,8 @@ test(
   async (t) => {
     const url = process.env.GOEASE_TEST_DATABASE_URL!;
     assert(new URL(url).pathname.endsWith('_test'));
-    const pool = createDatabasePool(url);
+    const database = await testDatabase();
+    const pool = database.pool;
     await migrate(pool);
     const server = createApp(
       () => {},
@@ -26,7 +27,7 @@ test(
     await once(server, 'listening');
     t.after(async () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
-      await pool.end();
+      await database.close();
     });
     const base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
     const email = 'test-' + randomUUID() + '@example.test';

@@ -77,3 +77,5 @@ Kiểm tra bằng test suite hiện có với GOEASE_TEST_DATABASE_URL trỏ goe
 SMTP vẫn được gọi trong transaction đăng ký như baseline. Bootstrap là CLI đặc thù có SQL nội bộ, chưa có consumer thứ hai cần dùng lại. Driver pg vẫn cảnh báo pgpass deprecated cho bản 9. Chính sách SMTP production, retention và các phần M0.05B tiếp tục chờ task riêng.
 
 Kết quả kiểm tra refactor: typecheck, lint, production build đạt; 9/9 backend tests và 3/3 Playwright tests đạt. Migration runner chạy lại thành công trên database test ở cả đường dẫn source và dist; không đổi SQL migration hoặc schema.
+
+M0.05B bổ sung customer.service/validation và google.provider trong module Identity; routes/controller/repository hiện có tiếp tục sở hữu HTTP và SQL. Google config nằm trong config/google.config.ts. Không thêm module nghiệp vụ khác.

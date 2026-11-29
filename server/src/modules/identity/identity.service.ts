@@ -38,7 +38,7 @@ export function identityService(
         reject(
           400,
           'INVALID_INPUT',
-          'Kiểm tra email và mật khẩu từ 12 đến 128 ký tự.',
+          'Kiểm tra email và mật khẩu từ 6 đến 128 ký tự.',
         );
       }
       const passwordHash = await hashSecret(parsed.data.password);
@@ -137,6 +137,9 @@ export function identityService(
       const client = await pool.connect();
       try {
         await client.begin();
+        const owner = (await client.verificationOwner(parsed.data.challengeId))
+          .rows[0];
+        if (owner) await client.accountById(owner.user_id);
         const found = await client.lockChallenge([parsed.data.challengeId]);
         const challenge = found.rows[0];
         if (
@@ -196,6 +199,13 @@ export function identityService(
       const client = await pool.connect();
       try {
         await client.begin();
+        const locked = (await client.accountById(account.id)).rows[0];
+        if (locked.password_hash !== account.password_hash)
+          reject(
+            401,
+            'INVALID_CREDENTIALS',
+            'Email hoặc mật khẩu không hợp lệ.',
+          );
         await client.insertSession([digest(token), account.id]);
         await client.auditLoginSuccess([account.id]);
         await client.commit();

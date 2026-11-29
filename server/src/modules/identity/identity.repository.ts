@@ -66,9 +66,15 @@ export class IdentityRepository {
       values,
     );
   }
+  verificationOwner(id: string) {
+    return this.connection.query(
+      "SELECT user_id FROM email_challenge WHERE id=$1 AND purpose='email_verification'",
+      [id],
+    );
+  }
   lockChallenge(values: [value: string]) {
     return this.connection.query(
-      'SELECT * FROM email_challenge WHERE id=$1 FOR UPDATE',
+      "SELECT * FROM email_challenge WHERE id=$1 AND purpose='email_verification' FOR UPDATE",
       values,
     );
   }
@@ -130,6 +136,73 @@ export class IdentityRepository {
     return this.connection.query(
       "INSERT INTO audit_record(user_id,action) VALUES ($1,'logout')",
       values,
+    );
+  }
+
+  accountById(id: string) {
+    return this.connection.query(
+      'SELECT * FROM user_account WHERE id=$1 FOR UPDATE',
+      [id],
+    );
+  }
+  profile(id: string) {
+    return this.connection.query(
+      'SELECT id,email,role,display_name,discovery_preferences FROM user_account WHERE id=$1',
+      [id],
+    );
+  }
+  saveProfile(id: string, name: string, preferences: string) {
+    return this.connection.query(
+      'UPDATE user_account SET display_name=$2,discovery_preferences=$3 WHERE id=$1',
+      [id, name, preferences],
+    );
+  }
+  audit(id: string, action: string) {
+    return this.connection.query(
+      'INSERT INTO audit_record(user_id,action) VALUES ($1,$2)',
+      [id, action],
+    );
+  }
+  recoveryChallenge(id: string, userId: string, codeHash: string) {
+    return this.connection.query(
+      "INSERT INTO email_challenge(id,user_id,code_hash,expires_at,purpose) VALUES ($1,$2,$3,now()+interval '10 minutes','password_recovery')",
+      [id, userId, codeHash],
+    );
+  }
+  recoveryOwner(id: string) {
+    return this.connection.query(
+      "SELECT user_id FROM email_challenge WHERE id=$1 AND purpose='password_recovery'",
+      [id],
+    );
+  }
+  lockRecovery(id: string) {
+    return this.connection.query(
+      "SELECT * FROM email_challenge WHERE id=$1 AND purpose='password_recovery' FOR UPDATE",
+      [id],
+    );
+  }
+  setPassword(id: string, hash: string, verify: boolean) {
+    return this.connection.query(
+      'UPDATE user_account SET password_hash=$2,verified_at=CASE WHEN $3 THEN coalesce(verified_at,now()) ELSE verified_at END WHERE id=$1',
+      [id, hash, verify],
+    );
+  }
+  revokeAll(id: string) {
+    return this.connection.query(
+      'UPDATE user_session SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL',
+      [id],
+    );
+  }
+  googleAccount(sub: string) {
+    return this.connection.query(
+      'SELECT * FROM user_account WHERE google_sub=$1 FOR UPDATE',
+      [sub],
+    );
+  }
+  createGoogle(id: string, email: string, hash: string, sub: string) {
+    return this.connection.query(
+      'INSERT INTO user_account(id,email,password_hash,google_sub,verified_at) VALUES ($1,$2,$3,$4,now()) ON CONFLICT DO NOTHING RETURNING *',
+      [id, email, hash, sub],
     );
   }
 }

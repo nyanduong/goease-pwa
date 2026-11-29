@@ -210,3 +210,11 @@ Chỉ chờ quyết định đối với luồng phụ thuộc trực tiếp. V�
 | AT-16, AT-18       | Phân biệt claim với redemption/sale, kiểm tra căn cứ có thể tính phí và snapshot bảng kê. Job có trạng thái và lý do.              |
 
 Ràng buộc nguyên tử, quyền trên từng API, kênh xác minh và luồng vận hành sẽ được kiểm thử khi triển khai theo các quyết định đã duyệt.
+
+## Ánh xạ triển khai M0.05B
+
+Migration `002_customer_account.sql` mở rộng UserAccount hiện có: `display_name` (tùy chọn, tối đa 80 ký tự), `discovery_preferences` (tùy chọn, tối đa 500 ký tự, không suy diễn dữ liệu nhạy cảm), `google_sub` (nullable UNIQUE, định danh provider). Thuộc tính sở thích lưu dạng text vì chưa có taxonomy Discovery. Không đổi 37 entities/59 relationships.
+
+`email_challenge.purpose` phân biệt `email_verification` và `password_recovery`, CHECK và index theo user/purpose; dữ liệu cũ mặc định là xác minh email. Recovery chỉ nhận đúng purpose, khóa account rồi challenge, hạn 10 phút/5 lần thử, băm OTP, dùng một lần; đổi/reset mật khẩu thu hồi các phiên và challenges cũ trong cùng transaction. Google dùng credential ngẫu nhiên không công bố cho password_hash, cho phép đặt mật khẩu bằng recovery email. Audit ghi hành động, không ghi giá trị hồ sơ/password/code/token.
+
+ConsentRecord và quy tắc retention/xuất/xóa vẫn PENDING theo xác nhận Q10 của chủ dự án ngày 28/11/2026. Chưa tạo bảng hay giả định chính sách.

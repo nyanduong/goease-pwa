@@ -63,7 +63,7 @@ Các FK thường tra cứu có index. Public registration luôn tạo Traveler 
 
 POST yêu cầu JSON và Origin trùng GOEASE_WEB_ORIGIN, mặc định http://localhost:5181. Server giới hạn thử theo IP và email/challenge qua PostgreSQL, trả 429 và Retry-After. Password dùng scrypt N=32768, r=8, p=3 với salt ngẫu nhiên. OTP cũng dùng scrypt. Session dùng 32 byte ngẫu nhiên và chỉ lưu SHA-256. Mailpit giữ nội dung thư để nghiệm thu, nên OTP xuất hiện trong hộp thư thử nghiệm.
 
-Thông số triển khai local do developer chọn để nghiệm thu gồm mật khẩu 12–128 ký tự, OTP 10 phút và tối đa 5 lần thử, session 8 giờ, cửa sổ rate limit 15 phút. Policy sản phẩm có thể chốt lại trước release. SMTP hiện cấu hình riêng cho Mailpit local.
+Thông số triển khai local do developer chọn để nghiệm thu gồm mật khẩu 6–128 ký tự, OTP 10 phút và tối đa 5 lần thử, session 8 giờ, cửa sổ rate limit 15 phút. Policy sản phẩm có thể chốt lại trước release. SMTP hiện cấu hình riêng cho Mailpit local.
 
 ## Module
 
@@ -97,7 +97,7 @@ npm run build
 npm run test:e2e
 ```
 
-Integration test chỉ chấp nhận database có hậu tố `_test`, dùng địa chỉ email ngẫu nhiên và gửi SMTP thật vào Mailpit. Test kiểm tra duplicate, OTP sai/đã dùng/hết hạn, login sai/đúng, session expiry/revocation/logout, Traveler bị chặn Admin, Origin sai, rate limit và dữ liệu hash. Test bỏ qua integration khi chưa đặt URL test. Database test được tạo riêng và giữ lại để kiểm tra.
+Integration test chỉ chấp nhận database có hậu tố `_test`, dùng địa chỉ email ngẫu nhiên và gửi SMTP thật vào Mailpit. Test kiểm tra duplicate, OTP sai/đã dùng/hết hạn, login sai/đúng, session expiry/revocation/logout, Traveler bị chặn Admin, Origin sai, rate limit và dữ liệu hash. Test bỏ qua integration khi chưa đặt URL test. Database test được tạo riêng. Từ M0.05B, mỗi suite dùng schema ngẫu nhiên và dọn schema đó sau kiểm thử để không tích lũy rate limit.
 
 Kiểm tra trình duyệt trên database test đã đi qua đăng ký, xác minh mã lấy từ Mailpit, đăng nhập, reload, logout, trang Admin bị từ chối và kích thước 320/390/768/1440. Ảnh nằm trong test-results/identity-desktop.png và identity-mobile.png.
 
@@ -106,3 +106,5 @@ Kiểm tra trình duyệt trên database test đã đi qua đăng ký, xác minh
 IDN-01 đã có đăng ký, OTP, login, logout và expiration. Khôi phục mật khẩu đầy đủ còn ở M0.05B. IDN-04 đã có Guest/Traveler/local_admin và middleware bảo vệ endpoint, quyền Partner theo venue sẽ theo task Partner.
 
 M0.05B tiếp tục IDN-02 Google OAuth, IDN-03 consent theo phiên bản chính sách, retention/xóa/xuất dữ liệu và IDN-05 sở thích tùy chọn. Q10 và chính sách consent còn cần chủ dự án chốt. Luồng quay về đúng hành động ban đầu của UX-F02 cần nối vào các nghiệp vụ lưu/claim khi các module tương ứng triển khai. SMTP production và chính sách retention audit/thư local cần chốt trước vận hành thật.
+
+M0.05B đã bổ sung recovery và customer account; xem [trạng thái hiện tại và nghiệm thu](identity-customer.md). Các ghi chú M0.05B ở trên mô tả phạm vi còn thiếu tại checkpoint M0.05A.

@@ -1,26 +1,10 @@
+import { request } from './identity-api';
+import { CustomerSettings } from './customer-settings';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Surface } from '../../shared/ui/surface';
 
 type Account = { id: string; email: string; role: string };
-async function request(path: string, body?: unknown) {
-  const response = await fetch('/api/v1/auth/' + path, {
-    method: body ? 'POST' : 'GET',
-    ...(body
-      ? {
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        }
-      : {}),
-    credentials: 'same-origin',
-  });
-  const result = await response.json();
-  if (!response.ok)
-    throw new Error(
-      result.error?.message ?? 'Không thể kết nối. Vui lòng thử lại.',
-    );
-  return result.data;
-}
 export function AccountPage({
   mode = 'account',
 }: {
@@ -33,9 +17,19 @@ export function AccountPage({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [google, setGoogle] = useState(false);
+  useEffect(() => {
+    request('providers')
+      .then((data) => setGoogle(data.google === true))
+      .catch(() => setGoogle(false));
+  }, []);
   useEffect(() => {
     document.title = 'Tài khoản · GoEase';
-    setMessage('');
+    setMessage(
+      new URLSearchParams(location.search).get('google') === 'failed'
+        ? 'Không thể đăng nhập bằng Google. Hãy thử lại, dùng mật khẩu hoặc khôi phục tài khoản.'
+        : '',
+    );
     setPassword('');
     if (mode !== 'account' && mode !== 'admin') return;
     let active = true;
@@ -127,6 +121,12 @@ export function AccountPage({
         (account ? (
           <>
             <p className="break-all">{account.email}</p>
+            <CustomerSettings
+              onPasswordChanged={() => {
+                setAccount(null);
+                setMessage('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');
+              }}
+            />
             <p>
               {account.role === 'local_admin' ? 'Quản trị local' : 'Traveler'}
             </p>
@@ -155,6 +155,16 @@ export function AccountPage({
             </div>
           )
         ))}
+      {(mode === 'login' || mode === 'register') && google && (
+        <a className="action-button" href="/api/v1/auth/google/start">
+          Tiếp tục với Google
+        </a>
+      )}
+      {mode === 'login' && (
+        <Link className="return-link" to="/quen-mat-khau">
+          Quên mật khẩu?
+        </Link>
+      )}
       {['login', 'register', 'verify'].includes(mode) && (
         <form onSubmit={submit} className="grid gap-4">
           {mode === 'verify' ? (
@@ -194,7 +204,7 @@ export function AccountPage({
                   autoComplete={
                     mode === 'register' ? 'new-password' : 'current-password'
                   }
-                  minLength={12}
+                  minLength={6}
                   maxLength={128}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
@@ -202,7 +212,7 @@ export function AccountPage({
               </label>
               {mode === 'register' && (
                 <p className="text-sm text-ink-secondary">
-                  Dùng mật khẩu từ 12 đến 128 ký tự.
+                  Dùng mật khẩu từ 6 đến 128 ký tự.
                 </p>
               )}
             </>

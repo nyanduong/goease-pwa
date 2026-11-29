@@ -20,6 +20,14 @@ export function identityRouter(pool: Pool, localSkipVerification = false) {
     handlers.admin,
   );
   router.post('/logout', handlers.logout);
+  router.get('/providers', handlers.providers);
+  router.get('/google/start', handlers.googleStart);
+  router.get('/google/callback', handlers.googleCallback);
+  router.post('/recovery', handlers.recover);
+  router.post('/recovery/reset', handlers.reset);
+  router.get('/profile', handlers.authenticate, handlers.profile);
+  router.post('/profile', handlers.authenticate, handlers.updateProfile);
+  router.post('/password', handlers.authenticate, handlers.changePassword);
   router.use(handlers.errors);
   return router;
 }

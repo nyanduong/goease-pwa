@@ -31,3 +31,5 @@ BR v0.2, baseline schema, registry thiết kế, các báo cáo nghiệm thu cũ
 Checkpoint `1f33cfcc01d12c87883b5df3d87df79737b919c3` lưu source, tests, scripts và manifest media trước Task 02. Ví dụ, đọc manifest cũ bằng `git show 1f33cfc:packages/media/assets-manifest.json`. Xem [README gốc](../README.md#chạy-local) để chạy baseline hiện tại.
 
 [Backend architecture](backend-architecture.md) mô tả cấu trúc module, trách nhiệm từng lớp và ranh giới phụ thuộc của backend hiện tại.
+
+[M0.05B Customer Account](identity-customer.md) ghi API, cấu hình Google, nghiệm thu và các phần Q10 còn PENDING.

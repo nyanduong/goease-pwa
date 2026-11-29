@@ -58,3 +58,15 @@ Ngày 28/11/2026, chủ dự án giao M0.05A triển khai Traveler email/passwor
 
 [prd]: GoEase-Commercial-V1-PRD-v0.4.1-approved.md
 [ia]: GoEase-UX-Information-Architecture-v0.5-approved.md
+
+## M0.05B — Customer Account (28/11/2026)
+
+Chủ dự án giao M0.05B: recovery qua email thật, Google khi được cấu hình, hồ sơ tối thiểu/sở thích tùy chọn, đổi mật khẩu; giữ PostgreSQL và kiến trúc hiện hành. Checkpoint M0.05A/refactor là `a38e7d4`, đã push trước task này. Phần local M0.05B được chủ dự án nghiệm thu ngày 30/11/2026 với phản hồi “okee passs r đó” sau bản sửa; Google runtime và Q10 vẫn PENDING.
+
+Trong câu hỏi làm rõ Q10, chủ dự án trả lời **“Chưa có, giữ PENDING”**. Vì vậy chưa triển khai consent theo phiên bản chính sách, retention và xuất/xóa dữ liệu; không tạo ConsentRecord hoặc ngầm ghi nhận đồng ý. Không xin quyền GPS/push. Không thay đổi PRD.
+
+Recovery vẫn gửi Mailpit thật dù bật bỏ OTP đăng ký local. Google không tự liên kết tài khoản có sẵn theo email: dùng mật khẩu/recovery cho tài khoản đó. Đây là lựa chọn triển khai bảo thủ để tránh chiếm đoạt tài khoản; linking chủ động chưa nằm trong task. Chi tiết nghiệm thu tại [M0.05B](identity-customer.md).
+
+## Mật khẩu khi nghiệm thu — 30/11/2026
+
+Chủ dự án yêu cầu “validate lại thành 6 ký tự ... cho dễ test”. Giới hạn hiện hành là 6–128 ký tự, đồng bộ đăng ký/login/recovery/đổi mật khẩu ở UI và API. Không đổi hash hoặc dữ liệu mật khẩu cũ. Chính sách trước release cần rà soát lại; chưa tự đặt cờ môi trường khác với yêu cầu.

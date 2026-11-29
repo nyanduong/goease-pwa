@@ -68,6 +68,8 @@ npm run build
 
 `npm test` chạy các kiểm tra Express trên cổng loopback tạm thời. Playwright dùng Microsoft Edge và tự khởi động cả hai workspace ở cổng web `5191` và API `3011`. Build xuất `dist/` cho contracts, API và frontend. Chạy API đã build bằng `npm run start --workspace @goease/server`.
 
+M0.05B bổ sung khôi phục mật khẩu, hồ sơ/sở thích và đổi mật khẩu. Google cần credentials; consent và xuất/xóa dữ liệu chờ Q10. Xem [hướng dẫn Customer Account](docs/identity-customer.md).
+
 ## Tổ chức mã
 
 | Thư mục                                    | Nội dung                                                                      |

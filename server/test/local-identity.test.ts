@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../src/app.js';
-import { createDatabasePool } from '../src/infrastructure/database.js';
+import { testDatabase } from './test-database.js';
 import { readLocalIdentityMode } from '../src/config/identity.config.js';
 import { migrate } from '../src/infrastructure/migrate.js';
 
@@ -37,7 +37,8 @@ test(
   async (t) => {
     const url = process.env.GOEASE_TEST_DATABASE_URL!;
     assert(new URL(url).pathname.endsWith('_test'));
-    const pool = createDatabasePool(url);
+    const database = await testDatabase();
+    const pool = database.pool;
     await migrate(pool);
     const local = createApp(() => {}, undefined, pool, true).listen(
       0,
@@ -52,13 +53,13 @@ test(
             new Promise<void>((resolve) => server.close(() => resolve())),
         ),
       );
-      await pool.end();
+      await database.close();
     });
     const base = 'http://127.0.0.1:' + (local.address() as AddressInfo).port;
     const normalBase =
       'http://127.0.0.1:' + (normal.address() as AddressInfo).port;
     const email = 'local-' + randomUUID() + '@example.test';
-    const password = randomUUID();
+    const password = 'Abc123';
     const post = (origin: string, path: string, body: unknown) =>
       fetch(origin + '/api/v1/auth/' + path, {
         method: 'POST',
@@ -68,6 +69,10 @@ test(
         },
         body: JSON.stringify(body),
       });
+    assert.equal(
+      (await post(base, 'register', { email, password: '12345' })).status,
+      400,
+    );
     const register = await post(base, 'register', { email, password });
     assert.equal(register.status, 202);
     assert.deepEqual(await register.json(), {
