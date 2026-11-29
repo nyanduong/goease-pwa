@@ -5,8 +5,9 @@ export class ApiRequestError extends Error {
   constructor(
     public readonly code: string,
     public readonly status: number,
+    public readonly serverMessage?: string,
   ) {
-    super(code);
+    super(serverMessage ?? code);
   }
 }
 
@@ -18,6 +19,7 @@ export async function getApi<T>(
   const response = await fetch(`${apiBasePath}${path}`, {
     signal,
     cache: 'no-store',
+    credentials: 'same-origin',
     headers: { Accept: 'application/json' },
   });
   const body: unknown = await response.json().catch(() => null);
@@ -28,6 +30,7 @@ export async function getApi<T>(
     throw new ApiRequestError(
       error.success ? error.data.error.code : 'HTTP_ERROR',
       response.status,
+      error.success ? error.data.error.message : undefined,
     );
   }
 

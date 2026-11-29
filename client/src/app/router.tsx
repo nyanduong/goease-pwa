@@ -1,7 +1,14 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Link } from 'react-router';
 import { travelerSections } from '../config/traveler-sections';
+import { AdminLayout } from '../layouts/admin-layout';
 import { TravelerLayout } from '../layouts/traveler-layout';
+import { AdminCatalogCreatePage } from '../features/admin-catalog/pages/admin-catalog-create-page';
+import { AdminCatalogDetailPage } from '../features/admin-catalog/pages/admin-catalog-detail-page';
+import { AdminCatalogEditPage } from '../features/admin-catalog/pages/admin-catalog-edit-page';
+import { AdminCatalogListPage } from '../features/admin-catalog/pages/admin-catalog-list-page';
+import { DetailPage } from '../features/discover/pages/detail-page';
 import { DiscoverPage } from '../features/discover/pages/discover-page';
+import { SearchPage } from '../features/discover/pages/search-page';
 import { RecoveryPage } from '../features/identity/pages/recovery-page';
 import { AccountPage } from '../features/identity/pages/account-page';
 import {
@@ -10,18 +17,42 @@ import {
   SectionPage,
 } from '../pages/status-pages';
 
+function AdminNotFoundPage() {
+  return (
+    <div className="grid gap-3 rounded-card border border-divider bg-surface p-6 shadow-card">
+      <h2 className="text-section text-ink">Không tìm thấy trang quản trị</h2>
+      <Link to="/admin" className="return-link">
+        Về Danh mục nội dung
+      </Link>
+    </div>
+  );
+}
+
 export const router = createBrowserRouter([
+  {
+    path: '/admin',
+    element: <AdminLayout />,
+    errorElement: <RouteErrorPage />,
+    children: [
+      { index: true, element: <AdminCatalogListPage /> },
+      { path: 'tao-moi', element: <AdminCatalogCreatePage /> },
+      { path: 'noi-dung/:id', element: <AdminCatalogDetailPage /> },
+      { path: 'noi-dung/:id/chinh-sua', element: <AdminCatalogEditPage /> },
+      { path: '*', element: <AdminNotFoundPage /> },
+    ],
+  },
   {
     element: <TravelerLayout />,
     errorElement: <RouteErrorPage />,
     children: [
       { id: '/', index: true, element: <DiscoverPage /> },
+      { id: '/tim-kiem', path: '/tim-kiem', element: <SearchPage /> },
+      { id: '/kham-pha/:id', path: '/kham-pha/:id', element: <DetailPage /> },
       { id: '/toi', path: '/toi', element: <AccountPage /> },
       { path: '/quen-mat-khau', element: <RecoveryPage /> },
       { path: '/dang-nhap', element: <AccountPage mode="login" /> },
       { path: '/dang-ky', element: <AccountPage mode="register" /> },
       { path: '/xac-minh', element: <AccountPage mode="verify" /> },
-      { path: '/admin', element: <AccountPage mode="admin" /> },
       ...travelerSections
         .slice(1)
         .filter((section) => section.path !== '/toi')

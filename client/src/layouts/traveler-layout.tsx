@@ -1,33 +1,60 @@
 import { useEffect, useRef } from 'react';
-import { Link, Outlet, useLocation, useMatches } from 'react-router';
+import { Link, Navigate, Outlet, useLocation, useMatches } from 'react-router';
 import { travelerSections } from '../config/traveler-sections';
+import { useAuthSession } from '../features/identity/hooks/use-auth-session';
 
 export function TravelerLayout() {
   const { pathname } = useLocation();
+  const { status, account } = useAuthSession();
   const activePath = useMatches().at(-1)?.id;
+  const isDiscoverRoute =
+    activePath === '/' ||
+    activePath === '/tim-kiem' ||
+    activePath === '/kham-pha/:id';
+  const navActivePath = isDiscoverRoute ? '/' : activePath;
   const activeSection = travelerSections.find(
-    ({ path }) => path === activePath,
+    ({ path }) => path === navActivePath,
   );
+
   const main = useRef<HTMLElement>(null);
   const previousPath = useRef(pathname);
 
   useEffect(() => {
-    document.title = activeSection
-      ? `${activeSection.label} · GoEase`
-      : [
-            '/dang-nhap',
-            '/dang-ky',
-            '/xac-minh',
-            '/quen-mat-khau',
-            '/admin',
-          ].includes(pathname)
-        ? 'Tài khoản · GoEase'
-        : 'Không tìm thấy trang · GoEase';
+    document.title =
+      activePath === '/tim-kiem'
+        ? 'Tìm kiếm · GoEase'
+        : activePath === '/kham-pha/:id'
+          ? 'Chi tiết · GoEase'
+          : activeSection
+            ? `${activeSection.label} · GoEase`
+            : [
+                  '/dang-nhap',
+                  '/dang-ky',
+                  '/xac-minh',
+                  '/quen-mat-khau',
+                  '/admin',
+                ].includes(pathname)
+              ? pathname === '/admin'
+                ? 'Admin Catalog · GoEase'
+                : 'Tài khoản · GoEase'
+              : 'Không tìm thấy trang · GoEase';
     if (previousPath.current === pathname) return;
     previousPath.current = pathname;
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
-  }, [pathname, activeSection]);
+  }, [pathname, activePath, activeSection]);
+
+  if (status === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4 text-sm font-medium text-ink-secondary">
+        Đang kiểm tra phiên làm việc…
+      </div>
+    );
+  }
+
+  if (status === 'authenticated' && account?.role === 'local_admin') {
+    return <Navigate to="/admin" replace />;
+  }
 
   return (
     <>
@@ -45,7 +72,7 @@ export function TravelerLayout() {
               <Link
                 key={path}
                 to={path}
-                aria-current={path === activePath ? 'page' : undefined}
+                aria-current={path === navActivePath ? 'page' : undefined}
               >
                 <Icon size={22} aria-hidden="true" />
                 <span>{label}</span>

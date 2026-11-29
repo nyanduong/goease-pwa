@@ -70,7 +70,7 @@ npm run build
 
 M0.05B bổ sung khôi phục mật khẩu, hồ sơ/sở thích và đổi mật khẩu. Google cần credentials; consent và xuất/xóa dữ liệu chờ Q10. Xem [hướng dẫn Customer Account](docs/identity-customer.md).
 
-M1 đã bổ sung backend Discovery và Admin Catalog, migration PostgreSQL/PostGIS và seed Cần Thơ có nguồn. Sau khi database đã có PostGIS trong schema public, chạy migration và `npm run db:seed:discovery`. Xem [API, setup và verification M1](docs/discovery-m1.md). Frontend M1 được bàn giao riêng cho Antigravity; backend không thay UI đã nghiệm thu.
+M1 đã bổ sung backend Discovery và Admin Catalog, migration PostgreSQL/PostGIS và seed Cần Thơ có nguồn. Sau khi database đã có PostGIS trong schema public, chạy migration và `npm run db:seed:discovery`. Xem [API, setup và verification M1](docs/discovery-m1.md). Frontend M1 có trang Khám phá, tìm kiếm/bộ lọc/bản đồ, chi tiết nội dung và Admin Catalog tại `/admin`.
 
 ## Tổ chức mã
 

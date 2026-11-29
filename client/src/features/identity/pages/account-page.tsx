@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   ArrowRightIcon,
   KeyIcon,
@@ -17,6 +17,7 @@ import {
   PasswordField,
   StatusBanner,
 } from '../components/identity-ui';
+import { useAuthSession } from '../hooks/use-auth-session';
 import { getInitials } from '../utils/get-initials';
 
 type Account = { id: string; email: string; role: string };
@@ -27,6 +28,9 @@ export function AccountPage({
   mode?: 'account' | 'login' | 'register' | 'verify' | 'admin';
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { refreshSession, logout: sessionLogout, clearSession } =
+    useAuthSession();
   const [account, setAccount] = useState<Account | null>(null);
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -116,7 +120,15 @@ export function AccountPage({
       } else {
         await request('login', { email, password });
         setPassword('');
-        navigate('/toi');
+        const signedIn = await refreshSession();
+        if (signedIn?.role === 'local_admin') {
+          const from = (location.state as { from?: string } | null)?.from;
+          navigate(from && from.startsWith('/admin') ? from : '/admin', {
+            replace: true,
+          });
+        } else {
+          navigate('/toi', { replace: true });
+        }
       }
     } catch (error) {
       setMessage(
@@ -133,7 +145,7 @@ export function AccountPage({
   async function logout() {
     setLoading(true);
     try {
-      await request('logout', {});
+      await sessionLogout();
       setAccount(null);
       setDisplayName('');
       setMessage('Đã đăng xuất.');
@@ -199,6 +211,7 @@ export function AccountPage({
           <CustomerSettings
             onProfileLoaded={(loadedName) => setDisplayName(loadedName)}
             onPasswordChanged={() => {
+              clearSession();
               setAccount(null);
               setDisplayName('');
               setMessage('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');

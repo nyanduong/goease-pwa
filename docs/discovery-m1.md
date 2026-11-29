@@ -173,3 +173,11 @@ Tài khoản Admin riêng cho nghiệm thu local được tạo sau phép so sá
 Postman CLI hiện có nhưng chưa bind workspace/login; không cần tạo workspace hoặc tài khoản cho verification này. Các tests HTTP/DB lưu trong repository là bằng chứng thực thi. Chưa chạy Google provider live hoặc kiểm thử Discovery UI; phần UI đang chờ Antigravity, không được suy ra hoàn thành từ các kiểm tra backend.
 
 PENDING thuộc Commercial V1: **DISC-06** nhãn/vị trí tài trợ phụ thuộc thỏa thuận và duyệt thương mại; không có sponsored ranking trong M1. **DISC-07** báo sai/hết hạn, queue và trạng thái xử lý cần SupportCase/Operations; chưa triển khai, không bỏ khỏi V1. ADM-02 ingestion/dedup nâng cao và ADM-05 worker giám sát chưa được xây; hiện chỉ CRUD nguồn thủ công, slug/URL unique và seed idempotent. Q01/Q02 về vận hành nguồn cung pilot, khảo sát tại chỗ và người chịu trách nhiệm vẫn cần owner; dữ liệu nguồn mở M1 không tự đóng các câu hỏi đó. Google live, Q10 và nợ kỹ thuật cũ giữ trạng thái đã có.
+
+## Checkpoint frontend — 30/11/2026
+
+Chủ dự án yêu cầu “commit & pushs lên nyan giùm” trong chat, cho phép lưu và push frontend hiện tại. Phạm vi gồm Discovery feed, search/filter/list/grid/map với Leaflet, detail, Admin Catalog và session/layout phân biệt Traveler/Admin.
+
+Kiểm tra trước commit: `git diff --check`, `npm run typecheck`, `npm run lint`, `npm run build` và `npm run test:e2e` đều PASS (3/3 Playwright). Build cảnh báo JS chunk 882.96 kB, gzip 242.33 kB.
+
+Playwright lần này chạy không kết nối database, kiểm tra shell desktop/mobile, keyboard/deep link và feed lỗi/retry với response giả lập. Chưa chạy lại luồng Admin ghi dữ liệu, Discovery với PostgreSQL thật, Identity E2E hoặc provider live trong lần commit này. Kết quả backend phía trên thuộc lần kiểm chứng trước, không phải bằng chứng mới cho frontend.
