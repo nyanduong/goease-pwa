@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { travelerSections } from '../config/traveler-sections';
 import { TravelerLayout } from '../layouts/traveler-layout';
-import { FoundationPage } from '../pages/foundation-page';
+import { DiscoverPage } from '../features/discover/pages/discover-page';
 import { RecoveryPage } from '../features/identity/recovery-page';
 import { AccountPage } from '../features/identity/account-page';
 import {
@@ -15,7 +15,7 @@ export const router = createBrowserRouter([
     element: <TravelerLayout />,
     errorElement: <RouteErrorPage />,
     children: [
-      { id: '/', index: true, element: <FoundationPage /> },
+      { id: '/', index: true, element: <DiscoverPage /> },
       { id: '/toi', path: '/toi', element: <AccountPage /> },
       { path: '/quen-mat-khau', element: <RecoveryPage /> },
       { path: '/dang-nhap', element: <AccountPage mode="login" /> },

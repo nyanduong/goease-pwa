@@ -1,6 +1,6 @@
-import { HealthCheck } from '../features/system-health/health-check';
+import { HealthCheck } from '../../system-health/health-check';
 
-export function FoundationPage() {
+export function DiscoverPage() {
   return (
     <>
       <section className="foundation-hero" aria-labelledby="foundation-title">
