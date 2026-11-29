@@ -72,17 +72,20 @@ server/migrations/001_identity.sql
 server/src/infrastructure/migrate.ts
 server/src/modules/identity/
   index.ts
-  identity.routes.ts
-  identity.controller.ts
-  identity.service.ts
-  identity.repository.ts
-  identity.validation.ts
-  identity.types.ts
-  identity.crypto.ts
+  routes/identity.routes.ts
+  controllers/identity.controller.ts
+  services/identity.service.ts
+  services/admin-bootstrap.service.ts
+  repositories/identity.repository.ts
+  validations/identity.validation.ts
+  types/identity.types.ts
+  security/identity.crypto.ts
   identity.bootstrap.ts
-server/test/identity.test.ts
+server/test/modules/identity/identity.test.ts
 client/src/features/identity/pages/account-page.tsx
 ```
+
+Cây trên liệt kê phần Identity Core; [backend architecture](backend-architecture.md) ghi đầy đủ Customer Account, Google và cấu trúc test hiện tại. Bootstrap CLI giữ cấu hình/pool, service điều phối transaction và repository sở hữu SQL cấp quyền cùng audit.
 
 Giao diện dùng layout Traveler, logo G và tokens E2 hiện có. Routes gồm /toi, /dang-nhap, /dang-ky, /xac-minh và /admin.
 

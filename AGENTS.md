@@ -24,7 +24,7 @@ Database Foundation uses `GOEASE_DATABASE_URL` to connect to PostgreSQL and chec
 
 ## Working agreement
 
-- Backend uses feature modules and layered architecture. Read [backend architecture](docs/backend-architecture.md). Register module routes through its public index. Controllers handle HTTP, services own use cases and transaction orchestration, repositories own SQL. Keep infrastructure independent of modules and avoid importing another module's private implementation.
+- Follow the mandatory [Backend Architecture & Engineering Rules](#backend-architecture--engineering-rules) below and read [backend architecture](docs/backend-architecture.md) for the current implementation.
 
 - For approved business-rule changes, update the related requirement identifiers, schemas, data dictionaries, contracts and tests as applicable. Distinguish planned checks and schemas from implemented behavior.
 - Complete the authorized task in small, reviewable changes. Make routine implementation choices without repeatedly asking for permission.
@@ -35,6 +35,40 @@ Database Foundation uses `GOEASE_DATABASE_URL` to connect to PostgreSQL and chec
 - Commit environment-variable examples with safe placeholders. Keep real credentials, database files, dumps, tokens, and personal data out of git and logs.
 - Keep loading, empty, failure, and retry behavior usable. A failure in an external provider must not be reported as successful AI generation or confirmed payment. Label development fixtures clearly.
 - Model money/order history independently from editable itineraries when commerce is implemented. Do not infer a booking or payment state model before that BR is established.
+
+## Backend Architecture & Engineering Rules
+
+Use **Modular Monolith + Layered Architecture**, organized module-first. Every new business module must live in `server/src/modules/<module-name>/` and follow this convention:
+
+```text
+modules/<module-name>/
+  index.ts                 # Controlled public interface and composition
+  <module-name>.bootstrap.ts # Optional module CLI/composition
+  controllers/             # HTTP request/response adapters
+  services/                # Use cases and transaction orchestration
+  repositories/            # SQL and persistence
+  routes/                  # Endpoints and middleware composition
+  validations/             # Input validation and normalization
+  types/                   # Internal module types
+  rules/                   # Business policies and invariants
+  providers/               # External service integrations
+  security/                # Module-specific security mechanisms
+  middleware/              # Module-specific HTTP middleware
+  seeds/                   # Module seed logic
+```
+
+Create only subpackages with real consumers. Put each business file in its responsibility subpackage; never keep controllers, services, repositories, routes and validation flat at module root. The root may contain only the public entry point, module composition/bootstrap, or another module-level file with a documented reason. Use kebab-case module/file names and responsibility suffixes such as `place.controller.ts`, `customer.service.ts`, `google.provider.ts` and `discovery.rules.ts`; avoid ambiguous names such as `misc`, `manager` or `handler`.
+
+- Enforce the dependency direction `routes → controllers → services → repositories → database infrastructure`. Compose concrete dependencies in the module entry point/composition, not inside controllers or routes. Routes declare endpoints and middleware order; controllers translate HTTP and call services. Neither may query SQL, call repositories directly, or own complex business workflows.
+- Services own business use cases and coordinate atomic transactions through repositories. They may call module rules and providers, but must not depend on Express Request/Response. Repositories own queries and persistence operations; they must not depend on services, controllers or routes or orchestrate business workflows. Keep complex policies in `rules/`, preferably as pure functions independent of HTTP and database access.
+- Every module must have a controlled `index.ts`. App composition and other modules must use that public interface. Export only required services, facades, contracts or entry points; never expose repositories or indiscriminately re-export internals. Use direct file imports within a module, not its own public barrel. Prevent circular dependencies. A cross-module use case must have one owning module and use other modules' public interfaces, without querying their tables or importing private code.
+- `config/` contains environment parsing, configuration and validation only. `infrastructure/` contains database connections, logging, migration execution and technical adapters with actual consumers. `shared/` contains domain-neutral code used across features, with subpackages created on demand. None may depend on business modules; do not move domain logic into shared or infrastructure.
+- Organize by business capability, not user role. Admin catalog belongs to Discovery, account administration to Identity and offer administration to Rewards when implemented. Administration may own only appropriate system-wide administration or aggregate coordination. Add modules/submodules only for authorized, cohesive business scope from the approved PRD and task; do not pre-create future modules or expand product scope.
+- Place business tests in `server/test/modules/<module-name>/`, infrastructure tests in `server/test/infrastructure/` and reusable test utilities in `server/test/helpers/`. Update imports, recursive test discovery and browser/CLI helper paths when moving files. Preserve existing assertions and coverage; never delete or skip tests to obtain a pass. Add focused tests for real behavioral risks such as transaction rollback, ownership and provider failures.
+- Clean `server/dist/` before every backend build using a cross-platform command, including Windows. Keep generated output ignored, never edit generated JavaScript, and verify source/build entry points, production start, migration and seed paths. Keep compiler configuration unchanged unless the task requires a change; a fresh checkout must build without stale artifacts.
+- Keep migrations in `server/migrations/`, seed data in `server/seed/` and module seed logic in `seeds/`. Never edit applied migration SQL, alter schema, reset data or use destructive commands for a structural refactor. Preserve transaction semantics and the legacy MongoDB data. Database tests must use an explicitly selected local `_test` database and isolated test-owned schemas; cleanup may remove only resources those tests created.
+- For every backend change, inspect script targets before running them and run the applicable typecheck, lint, tests and clean build. Review module boundaries/cycles and the diff for API, authorization, schema and frontend regressions. Changes to composition or paths also require runtime startup and affected source/compiled CLI verification. Database acceptance requires actual integration tests with no skips; report missing dependencies and unperformed checks explicitly. Keep migration/seed verification away from application data.
+- Use the existing stack and simple concrete functions/classes. Do not introduce microservices, full Clean/Hexagonal/Tactical DDD, CQRS, event sourcing, brokers, generic base repositories/services, unnecessary DI frameworks, speculative interfaces, empty folders, or framework/ORM/database migrations. Add abstractions only for a concrete need, and preserve business behavior/contracts during structural refactoring.
 
 ## Frontend feature structure
 

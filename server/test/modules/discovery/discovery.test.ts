@@ -18,11 +18,11 @@ type TestData = AdminCatalogItem &
   DiscoveryFeed & {
     entries: { action: string; actorId: string; requestId: string }[];
   };
-import { createApp } from '../src/app.js';
-import { migrate } from '../src/infrastructure/migrate.js';
-import { testDatabase } from './test-database.js';
-import { discoveryWindow } from '../src/modules/discovery/discovery.rules.js';
-import { seedDiscovery } from '../src/modules/discovery/discovery.seed.js';
+import { createApp } from '../../../src/app.js';
+import { migrate } from '../../../src/infrastructure/migrate.js';
+import { testDatabase } from '../../helpers/test-database.js';
+import { discoveryWindow } from '../../../src/modules/discovery/rules/discovery.rules.js';
+import { seedDiscovery } from '../../../src/modules/discovery/seeds/discovery.seed.js';
 
 export function fixtureItem(index = 0): CatalogWrite {
   return {

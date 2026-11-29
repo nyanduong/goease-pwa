@@ -9,7 +9,7 @@ export default defineConfig({
   webServer: [
     {
       cwd: root,
-      command: 'npx tsx server/test/browser-server.ts',
+      command: 'npx tsx server/test/helpers/browser-server.ts',
       url: 'http://localhost:3012/api/v1/health/db',
       reuseExistingServer: false,
       env: { GOEASE_WEB_ORIGIN: 'http://localhost:5192' },

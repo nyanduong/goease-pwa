@@ -1,15 +1,11 @@
 import { Router } from 'express';
-import type { Pool } from 'pg';
-import { identityAccess } from '../identity/index.js';
-import { DiscoveryRepository } from './discovery.repository.js';
-import { discoveryService } from './discovery.service.js';
-import { discoveryController } from './discovery.controller.js';
+import type { identityAccess } from '../../identity/index.js';
+import type { discoveryController } from '../controllers/discovery.controller.js';
 
-export function discoveryRouters(pool: Pool, localSkipVerification = false) {
-  const handlers = discoveryController(
-    discoveryService(new DiscoveryRepository(pool)),
-  );
-  const access = identityAccess(pool, localSkipVerification);
+export function discoveryRoutes(
+  handlers: ReturnType<typeof discoveryController>,
+  access: ReturnType<typeof identityAccess>,
+) {
   const publicRouter = Router();
   publicRouter.get('/metadata', handlers.metadata);
   publicRouter.get('/feed', handlers.feed);

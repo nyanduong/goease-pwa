@@ -4,8 +4,8 @@ import { SignJWT, generateKeyPair, exportJWK, createLocalJWKSet } from 'jose';
 import {
   verifyGoogleToken,
   googleProvider,
-} from '../src/modules/identity/google.provider.js';
-import { readGoogleConfig } from '../src/config/google.config.js';
+} from '../../../src/modules/identity/providers/google.provider.js';
+import { readGoogleConfig } from '../../../src/config/google.config.js';
 
 test('Google verifies signatures, issuer, audience, nonce, expiry and verified email', async () => {
   const { privateKey, publicKey } = await generateKeyPair('RS256');

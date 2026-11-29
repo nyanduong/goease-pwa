@@ -8,9 +8,9 @@ import {
   publicUrlSchema,
   type SourceEvidenceWrite,
 } from '@goease/contracts';
-import { createDatabasePool } from '../../infrastructure/database.js';
-import { DiscoveryRepository } from './discovery.repository.js';
-import { requireEvidence } from './discovery.rules.js';
+import { createDatabasePool } from '../../../infrastructure/database.js';
+import { DiscoveryRepository } from '../repositories/discovery.repository.js';
+import { requireEvidence } from '../rules/discovery.rules.js';
 
 const seedSchema = z.array(
   z.strictObject({
@@ -45,7 +45,7 @@ export async function seedDiscovery(pool: Pool) {
   const entries = seedSchema.parse(
     JSON.parse(
       await readFile(
-        new URL('../../../seed/discovery-can-tho.json', import.meta.url),
+        new URL('../../../../seed/discovery-can-tho.json', import.meta.url),
         'utf8',
       ),
     ),

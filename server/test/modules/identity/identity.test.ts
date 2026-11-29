@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import { createApp } from '../src/app.js';
-import { testDatabase } from './test-database.js';
-import { migrate } from '../src/infrastructure/migrate.js';
-import { digest } from '../src/modules/identity/identity.crypto.js';
+import { createApp } from '../../../src/app.js';
+import { testDatabase } from '../../helpers/test-database.js';
+import { migrate } from '../../../src/infrastructure/migrate.js';
+import { digest } from '../../../src/modules/identity/security/identity.crypto.js';
 
 test(
   'Identity on isolated PostgreSQL with actual local SMTP',

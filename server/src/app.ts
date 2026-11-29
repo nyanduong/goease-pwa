@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import express from 'express';
-import { handleError } from './shared/http-error.js';
+import { handleError } from './shared/errors/http-error.js';
 import type {
   ApiError,
   DatabaseHealthResponse,

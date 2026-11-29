@@ -13,13 +13,13 @@ import {
   type CatalogItem,
   type DiscoveryFeed,
 } from '@goease/contracts';
-import { DiscoveryRepository } from './discovery.repository.js';
+import { DiscoveryRepository } from '../repositories/discovery.repository.js';
 import {
   DiscoveryError,
   invalid,
   requireEvidence,
   type CatalogActor,
-} from './discovery.rules.js';
+} from '../rules/discovery.rules.js';
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const parsed = schema.safeParse(input);

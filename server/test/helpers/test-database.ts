@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { createDatabasePool } from '../src/infrastructure/database.js';
+import { createDatabasePool } from '../../src/infrastructure/database.js';
 
 // Each suite has its own schema, including rate-limit counters and migration ledger.
 export async function testDatabase() {

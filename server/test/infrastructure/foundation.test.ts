@@ -7,9 +7,9 @@ import {
   databaseHealthSchema,
   healthSchema,
 } from '@goease/contracts';
-import { createApp } from '../src/app.js';
-import { readConfig } from '../src/config/server.config.js';
-import type { log } from '../src/infrastructure/logger.js';
+import { createApp } from '../../src/app.js';
+import { readConfig } from '../../src/config/server.config.js';
+import type { log } from '../../src/infrastructure/logger.js';
 
 const events: Parameters<typeof log>[] = [];
 const app = createApp((...entry) => events.push(entry));

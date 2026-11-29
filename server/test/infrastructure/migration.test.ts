@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
-import { testDatabase } from './test-database.js';
-import { migrate } from '../src/infrastructure/migrate.js';
+import { testDatabase } from '../helpers/test-database.js';
+import { migrate } from '../../src/infrastructure/migrate.js';
 test(
   '002 preserves existing 001 account and verification challenge, and reruns safely',
   { skip: !process.env.GOEASE_TEST_DATABASE_URL },
@@ -11,7 +11,7 @@ test(
     const db = await testDatabase();
     t.after(() => db.close());
     const sql = await readFile(
-      new URL('../migrations/001_identity.sql', import.meta.url),
+      new URL('../../migrations/001_identity.sql', import.meta.url),
       'utf8',
     );
     await db.pool.query(sql);

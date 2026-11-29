@@ -1,14 +1,14 @@
 import { randomUUID, randomInt, randomBytes } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { hashSecret, matches, digest } from './identity.crypto.js';
-import { IdentityRepository } from './identity.repository.js';
-import { IdentityError } from './identity.types.js';
+import { hashSecret, matches, digest } from '../security/identity.crypto.js';
+import { IdentityRepository } from '../repositories/identity.repository.js';
+import { IdentityError } from '../types/identity.types.js';
 import {
   recoveryRequest,
   recoveryReset,
   passwordChange,
   profileUpdate,
-} from './customer.validation.js';
+} from '../validations/customer.validation.js';
 
 const invalidCode = () =>
   new IdentityError(

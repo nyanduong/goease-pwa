@@ -4,11 +4,11 @@ import { test } from 'node:test';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
-import { createApp } from '../src/app.js';
-import { migrate } from '../src/infrastructure/migrate.js';
-import { testDatabase } from './test-database.js';
-import { customerService } from '../src/modules/identity/customer.service.js';
-import { IdentityRepository } from '../src/modules/identity/identity.repository.js';
+import { createApp } from '../../../src/app.js';
+import { migrate } from '../../../src/infrastructure/migrate.js';
+import { testDatabase } from '../../helpers/test-database.js';
+import { customerService } from '../../../src/modules/identity/services/customer.service.js';
+import { IdentityRepository } from '../../../src/modules/identity/repositories/identity.repository.js';
 
 test(
   'customer recovery, account ownership, password/session security and Google identity persistence',

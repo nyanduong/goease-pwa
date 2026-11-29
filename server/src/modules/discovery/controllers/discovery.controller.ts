@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
-import type { discoveryService } from './discovery.service.js';
-import { DiscoveryError } from './discovery.rules.js';
+import type { discoveryService } from '../services/discovery.service.js';
+import { DiscoveryError } from '../rules/discovery.rules.js';
 
 export function discoveryController(
   service: ReturnType<typeof discoveryService>,

@@ -6,7 +6,7 @@ import {
   type CatalogWrite,
   type SourceEvidenceWrite,
 } from '@goease/contracts';
-import { discoveryWindow } from './discovery.rules.js';
+import { discoveryWindow } from '../rules/discovery.rules.js';
 
 const projection = `jsonb_build_object(
  'id',c.id,'kind',c.kind,'slug',c.slug,'title',c.title,'summary',c.summary,'description',c.description,

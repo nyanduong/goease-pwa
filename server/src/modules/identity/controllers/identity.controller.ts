@@ -1,10 +1,9 @@
-import { customerService } from './customer.service.js';
-import { googleProvider } from './google.provider.js';
-import { identityService } from './identity.service.js';
-import { IdentityError } from './identity.types.js';
+import type { customerService } from '../services/customer.service.js';
+import type { googleService } from '../services/google.service.js';
+import type { identityService } from '../services/identity.service.js';
+import { IdentityError } from '../types/identity.types.js';
 import type { ErrorRequestHandler } from 'express';
 import type { RequestHandler } from 'express';
-import type { IdentityRepository } from './identity.repository.js';
 
 const cookieName = 'goease_session';
 const cookieOptions = {
@@ -23,12 +22,10 @@ function tokenFrom(cookie = '') {
   );
 }
 export function identityController(
-  pool: IdentityRepository,
-  localSkipVerification = false,
+  service: ReturnType<typeof identityService>,
+  customer: ReturnType<typeof customerService>,
+  google: ReturnType<typeof googleService>,
 ) {
-  const service = identityService(pool, localSkipVerification);
-  const customer = customerService(pool);
-  const google = googleProvider();
   const fail = (
     response: Parameters<RequestHandler>[1],
     status: number,
@@ -199,12 +196,11 @@ export function identityController(
         request.query.error
       )
         throw new Error('Invalid callback');
-      const claims = await google.complete(
+      const token = await google.complete(
         request.query.state,
         binding,
         request.query.code,
       );
-      const token = await customer.googleLogin(claims.sub, claims.email);
       response.cookie(cookieName, token, {
         ...cookieOptions,
         maxAge: 8 * 3600 * 1000,

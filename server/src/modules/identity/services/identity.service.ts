@@ -1,9 +1,9 @@
 import { randomUUID, randomInt, randomBytes } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { digest, hashSecret, matches } from './identity.crypto.js';
-import { credentials, verification } from './identity.validation.js';
-import type { IdentityRepository } from './identity.repository.js';
-import { IdentityError, type IdentityResult } from './identity.types.js';
+import { digest, hashSecret, matches } from '../security/identity.crypto.js';
+import { credentials, verification } from '../validations/identity.validation.js';
+import type { IdentityRepository } from '../repositories/identity.repository.js';
+import { IdentityError, type IdentityResult } from '../types/identity.types.js';
 const genericRegistration =
   'Nếu thông tin phù hợp, mã xác minh đã được gửi. Hãy kiểm tra hộp thư.';
 const dummyHash = await hashSecret(randomBytes(32).toString('hex'));

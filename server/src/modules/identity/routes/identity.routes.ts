@@ -1,12 +1,9 @@
 import { Router } from 'express';
-import type { Pool } from 'pg';
-import { identityController } from './identity.controller.js';
-import { IdentityRepository } from './identity.repository.js';
-export function identityRouter(pool: Pool, localSkipVerification = false) {
-  const handlers = identityController(
-    new IdentityRepository(pool),
-    localSkipVerification,
-  );
+import type { identityController } from '../controllers/identity.controller.js';
+
+export function identityRoutes(
+  handlers: ReturnType<typeof identityController>,
+) {
   const router = Router();
   router.use(handlers.protectWrites);
   router.post('/register', handlers.register);

@@ -1,5 +1,5 @@
-import { createApp } from '../src/app.js';
-import { migrate } from '../src/infrastructure/migrate.js';
+import { createApp } from '../../src/app.js';
+import { migrate } from '../../src/infrastructure/migrate.js';
 import { testDatabase } from './test-database.js';
 
 const database = await testDatabase();

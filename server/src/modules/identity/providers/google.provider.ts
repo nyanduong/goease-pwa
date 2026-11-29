@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
 import { z } from 'zod';
-import { digest } from './identity.crypto.js';
-import { readGoogleConfig } from '../../config/google.config.js';
-import { IdentityError } from './identity.types.js';
+import { digest } from '../security/identity.crypto.js';
+import { readGoogleConfig } from '../../../config/google.config.js';
+import { IdentityError } from '../types/identity.types.js';
 
 const googleKeys = createRemoteJWKSet(
   new URL('https://www.googleapis.com/oauth2/v3/certs'),

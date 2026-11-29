@@ -16,6 +16,12 @@ export class IdentityRepository {
   rollback() {
     return this.connection.query('ROLLBACK');
   }
+  promoteVerifiedTraveler(email: string) {
+    return this.connection.query(
+      "UPDATE user_account SET role='local_admin' WHERE email=$1 AND verified_at IS NOT NULL AND role='traveler' RETURNING id",
+      [email],
+    );
+  }
   findSession(values: [tokenHash: string, localSkipVerification: boolean]) {
     return this.connection.query(
       'SELECT a.id,a.email,a.role FROM user_session s JOIN user_account a ON a.id=s.user_id WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now() AND (a.verified_at IS NOT NULL OR $2)',
