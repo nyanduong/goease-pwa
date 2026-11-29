@@ -35,3 +35,5 @@ Checkpoint `1f33cfcc01d12c87883b5df3d87df79737b919c3` lưu source, tests, script
 [M0.05B Customer Account](identity-customer.md) ghi API, cấu hình Google, nghiệm thu và các phần Q10 còn PENDING.
 
 [M1 Discovery backend](discovery-m1.md) ghi API/contracts, migration PostgreSQL/PostGIS, seed có nguồn, verification và giới hạn DISC-06/07. [Bàn giao Antigravity](discovery-antigravity-handoff.md) giới hạn frontend, design và checklist nghiệm thu trên client.
+
+[M2.01 Outings](outings-m2-01.md) ghi schema, API thực tế, ownership/concurrency, chính sách snapshot chia sẻ và ranh giới nháp Guest phía client. [Prompt Antigravity](outings-antigravity-handoff.md) dùng sau commit/push backend; frontend còn chờ nghiệm thu riêng. M1 đã được final review/đóng chức năng tại `f5300d1`, các mục V1 PENDING vẫn theo decision log.

@@ -11,3 +11,10 @@ export function discoveryRouters(pool: Pool, localSkipVerification = false) {
     identityAccess(pool, localSkipVerification),
   );
 }
+
+// Public catalog facade for the concrete Outings consumer. No private models
+// or SQL access escape the Discovery module.
+export function discoveryCatalog(pool: Pool) {
+  const { publicItems } = discoveryService(new DiscoveryRepository(pool));
+  return { publicItems };
+}

@@ -10,6 +10,7 @@ import { log } from './infrastructure/logger.js';
 import type { Pool } from 'pg';
 import { identityRouter } from './modules/identity/index.js';
 import { discoveryRouters } from './modules/discovery/index.js';
+import { outingsRouters } from './modules/outings/index.js';
 
 export function createApp(
   writeLog = log,
@@ -49,15 +50,23 @@ export function createApp(
     const discovery = discoveryRouters(database, localSkipVerification);
     app.use('/api/v1/discovery', discovery.publicRouter);
     app.use('/api/v1/admin/catalog', discovery.adminRouter);
+    const outings = outingsRouters(database, localSkipVerification);
+    app.use('/api/v1/outings', outings.ownerRouter);
+    app.use('/api/v1/shared/outings', outings.publicRouter);
   } else {
     app.use(
-      ['/api/v1/discovery', '/api/v1/admin/catalog'],
+      [
+        '/api/v1/discovery',
+        '/api/v1/admin/catalog',
+        '/api/v1/outings',
+        '/api/v1/shared/outings',
+      ],
       (_request, response) => {
         response.status(503).json({
           ok: false,
           error: {
             code: 'DATABASE_NOT_CONFIGURED',
-            message: 'Dữ liệu Discovery chưa được cấu hình.',
+            message: 'Dữ liệu ứng dụng chưa được cấu hình.',
           },
         } satisfies ApiError);
       },

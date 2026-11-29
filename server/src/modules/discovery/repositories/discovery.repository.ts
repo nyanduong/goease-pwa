@@ -98,6 +98,13 @@ export class DiscoveryRepository {
       )
     ).rows.map((r) => String(r.id));
   }
+  async publicItems(ids: string[]) {
+    const result = await this.db.query(
+      `SELECT ${projection} AS item ${joins} WHERE c.id=ANY($1::uuid[]) AND c.publication_status='published'`,
+      [ids],
+    );
+    return result.rows.map((row) => adminCatalogItemSchema.parse(row.item));
+  }
   async list(query: AdminCatalogQuery, admin = false, mapOnly = false) {
     const params: unknown[] = [];
     const bind = (value: unknown) => {

@@ -18,6 +18,13 @@ Tiếp tục chạy typecheck, lint, test và build local phù hợp với từn
 - Driver pg8 hiện đọc pgpass local; thư viện cảnh báo bỏ hỗ trợ pgpass trong pg9. Chưa nâng major hoặc đổi cơ chế credentials trong task này.
 - Build cuối M1 đạt, Vite cảnh báo JS chunk 509.74 kB. Chưa thực hiện code splitting UI ngoài phạm vi backend; kiểm tra lại trong task frontend nếu thay bundle.
 
+## M2.01 Outings — giới hạn còn theo dõi
+
+- Frontend/guest draft/luồng login→lưu/share chưa được coi hoàn thành từ backend; Antigravity triển khai và chủ dự án nghiệm thu riêng.
+- Chính sách release về TTL link, retention/purge và Q10 vẫn PENDING. Hiện expiresAt bắt buộc do người tạo chọn, không tự đặt default/max TTL; soft delete giữ receipt chống retry dựng lại kèo.
+- Token share chỉ trả một lần vì DB chỉ giữ hash; frontend phải quản lý lost response/reload bằng metadata, revoke và chủ động tạo link mới, không blind-retry.
+- OUT-05/06 (Trip/AI/offline) chưa triển khai trong M2.01. Không có offline share cache hoặc bảo đảm remote map tiles luôn sẵn sàng.
+
 ## Đóng Documentation Reset
 
 Phạm vi cleanup đã hoàn thành theo kết quả kiểm tra đã ghi nhận tại hai mốc `8d31de7` và `24f17a0`.

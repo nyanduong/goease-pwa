@@ -59,10 +59,21 @@ server/
         repositories/discovery.repository.ts
         rules/discovery.rules.ts
         seeds/discovery.seed.ts
+      outings/
+        index.ts
+        controllers/outings.controller.ts
+        routes/outings.routes.ts
+        services/outings.service.ts
+        repositories/outings.repository.ts
+        rules/outings.rules.ts
+        validations/outings.validation.ts
+        security/share-token.security.ts
+        types/outings.types.ts
   migrations/
     001_identity.sql
     002_customer_account.sql
     003_discovery.sql
+    004_outings.sql
   seed/discovery-can-tho.json
   test/
     modules/
@@ -73,11 +84,14 @@ server/
         local-identity.test.ts
         admin-bootstrap.test.ts
       discovery/discovery.test.ts
+      outings/outings.test.ts
     infrastructure/
       foundation.test.ts
       migration.test.ts
+      outings-migration.test.ts
     helpers/
       browser-server.ts
+      discovery-browser-server.ts
       test-database.ts
   package.json
   tsconfig.json
@@ -89,7 +103,7 @@ server/
 
 ## Composition và ranh giới
 
-`app.ts` ghép module qua public index. `modules/identity/index.ts` công khai `identityRouter` và `identityAccess`; `modules/discovery/index.ts` công khai `discoveryRouters`. Không export repository hoặc toàn bộ internal implementation. Dependency giữa module hiện tại chỉ là **Discovery → Identity public access**; không có chiều ngược lại.
+`app.ts` ghép module qua public index. Identity công khai `identityRouter`/`identityAccess`; Discovery công khai `discoveryRouters`/`discoveryCatalog`; Outings công khai `outingsRouters`. Không export repository hoặc toàn bộ implementation. Dependency là **Discovery → Identity public access**, **Outings → Identity public access + Discovery public catalog facade**; không có chiều ngược lại.
 
 Module index khởi tạo repository, services và controller trước khi ghép routes. Routes chỉ khai báo URL, HTTP method và thứ tự middleware. Controllers chuyển request, status, envelope, cookie và redirect; middleware authentication/authorization/Origin hiện được trả về cùng handlers. Services không phụ thuộc Express, sở hữu use case, validation và transaction orchestration. Repository sở hữu SQL và kết nối transaction. Rules Discovery giữ điều kiện bằng chứng và khung thời gian; Google provider giữ giao tiếp OAuth/JWT và state dùng một lần.
 
@@ -136,3 +150,9 @@ Build vẫn cảnh báo frontend chunk 882.96 kB như baseline. Cài sạch từ
 SMTP vẫn được gọi trong transaction đăng ký/recovery như baseline. Google runtime với credentials thật vẫn cần cấu hình và kiểm chứng riêng; tests JWT/config không chứng minh đăng nhập Google live. Driver `pg` 8.x còn cảnh báo pgpass deprecated cho bản 9. Chính sách SMTP production, retention và các mục Q10 tiếp tục theo [decision log](DECISIONS.md) và [Customer Account](identity-customer.md), không được tự chốt trong refactor cấu trúc.
 
 Chủ dự án nghiệm thu và yêu cầu commit/push task chuẩn hóa lên origin/nyan ngày 30/11/2026 qua phản hồi trong chat. Các kết quả verification ở trên là căn cứ bàn giao.
+
+## M2.01 Outings — 30/11/2026
+
+Outings bổ sung 9 source files, đưa tổng backend lên 39; chỉ public `outingsRouters`, không phơi repository. Discovery bổ sung batch public catalog facade có consumer Outings; không thay API Discovery hoặc Identity. Outing use cases sở hữu transaction/row lock/version/audit. Catalog public reads qua facade trước write transaction, không lồng pool acquisition hoặc query bảng module khác; mọi lần đọc kèo/share đối chiếu catalog hiện hành. Share snapshot có allowlist và kiểm tra version để che nội dung đã bị thu hồi/sửa.
+
+Verification M2 thực tế: typecheck/lint/clean build PASS; **48/48 backend tests, 0 skip**; Identity browser3/3 và Discovery browser5/5; source/compiled migration+seed CLI và source/production-mode compiled startup PASS trong schema test. Graph39 files không cycle, output khớp source. Migration004 trên local goease và rerun giữ nguyên fingerprint18 bảng cũ cùng ledger001–003; không reset dữ liệu. [Chi tiết schema/API, retry, privacy và giới hạn](outings-m2-01.md).

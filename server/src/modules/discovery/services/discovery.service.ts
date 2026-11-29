@@ -127,6 +127,15 @@ export function discoveryService(repository: DiscoveryRepository) {
   return {
     metadata: () => repository.metadata(),
     list,
+    async publicItems(input: string[]): Promise<CatalogItem[]> {
+      const ids = parse(z.array(z.uuid()).max(250), input);
+      if (!ids.length) return [];
+      return repository.transaction(async (repo) => {
+        const items = await repo.publicItems(ids);
+        const published = await repo.publishedIds(items.flatMap(relatedIds));
+        return items.map((item) => publicProjection(item, published));
+      }, true);
+    },
     async detail(idInput: unknown, admin = false) {
       const id = catalogId(idInput);
       return repository.transaction(async (repo) => {

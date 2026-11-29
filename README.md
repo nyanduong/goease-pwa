@@ -72,6 +72,8 @@ M0.05B bổ sung khôi phục mật khẩu, hồ sơ/sở thích và đổi mậ
 
 M1 đã bổ sung backend Discovery và Admin Catalog, migration PostgreSQL/PostGIS và seed Cần Thơ có nguồn. Sau khi database đã có PostGIS trong schema public, chạy migration và `npm run db:seed:discovery`. Xem [API, setup và verification M1](docs/discovery-m1.md). Frontend M1 có trang Khám phá, tìm kiếm/bộ lọc/bản đồ, chi tiết nội dung và Admin Catalog tại `/admin`.
 
+M1 đã đóng phạm vi chức năng tại `f5300d1`; phần thẩm mỹ Admin được hoãn. M2.01 bổ sung backend kèo ngắn: lưu theo tài khoản, 0–5 lựa chọn ở nháp/1–5 khi hoàn chỉnh, version conflict và link public read-only có expiry/revoke. Chạy migration 004 trước khi dùng; không có seed Outings. [API và verification M2.01](docs/outings-m2-01.md) · [Bàn giao frontend Antigravity](docs/outings-antigravity-handoff.md). Frontend Outings chờ triển khai và chủ dự án nghiệm thu riêng.
+
 ## Tổ chức mã
 
 | Thư mục                                    | Nội dung                                                                      |

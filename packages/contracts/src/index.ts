@@ -1,5 +1,6 @@
 import { z } from 'zod';
 export * from './discovery.js';
+export * from './outings.js';
 
 export const apiErrorSchema = z.object({
   ok: z.literal(false),
