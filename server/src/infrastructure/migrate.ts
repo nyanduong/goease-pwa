@@ -46,7 +46,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const pool = createDatabasePool(process.env.GOEASE_DATABASE_URL);
   try {
     await migrate(pool);
-    console.log('Identity migrations applied.');
+    console.log('Database migrations applied.');
   } finally {
     await pool.end();
   }

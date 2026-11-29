@@ -1,0 +1,422 @@
+[
+  {
+    "wikidataId": "Q11839596",
+    "revision": 1958685832,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "ben-ninh-kieu",
+      "title": "Bến Ninh Kiều",
+      "summary": "Không gian bến sông Ninh Kiều tại Cần Thơ.",
+      "description": "Không gian bến sông Ninh Kiều tại Cần Thơ. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["song-nuoc"],
+      "audienceCodes": [],
+      "address": null,
+      "location": null,
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": null
+  },
+  {
+    "wikidataId": "Q10748803",
+    "revision": 2563910979,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "cho-noi-cai-rang",
+      "title": "Chợ nổi Cái Răng",
+      "summary": "Chợ nổi Cái Răng, một địa điểm gắn với đời sống sông nước.",
+      "description": "Chợ nổi Cái Răng, một địa điểm gắn với đời sống sông nước. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["cho-dia-phuong"],
+      "audienceCodes": [],
+      "address": null,
+      "location": {
+        "latitude": 10.005,
+        "longitude": 105.746
+      },
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": null
+  },
+  {
+    "wikidataId": "Q96381563",
+    "revision": 2506711898,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "nha-co-binh-thuy",
+      "title": "Nhà cổ Bình Thủy",
+      "summary": "Nhà cổ Bình Thủy, điểm tìm hiểu kiến trúc tại Cần Thơ.",
+      "description": "Nhà cổ Bình Thủy, điểm tìm hiểu kiến trúc tại Cần Thơ. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["van-hoa"],
+      "audienceCodes": [],
+      "address": null,
+      "location": null,
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Nha_co_Binh_Thuy_1.jpg/1280px-Nha_co_Binh_Thuy_1.jpg",
+      "alt": "Nhà cổ Bình Thủy",
+      "attribution": "Daaé",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:Nha_co_Binh_Thuy_1.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nha_co_Binh_Thuy_1.jpg"
+    }
+  },
+  {
+    "wikidataId": "Q10840570",
+    "revision": 2551752503,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "dinh-binh-thuy",
+      "title": "Đình Bình Thủy",
+      "summary": "Đình Bình Thủy, một công trình văn hóa của Cần Thơ.",
+      "description": "Đình Bình Thủy, một công trình văn hóa của Cần Thơ. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["van-hoa"],
+      "audienceCodes": [],
+      "address": null,
+      "location": null,
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": null
+  },
+  {
+    "wikidataId": "Q11839843",
+    "revision": 1430876434,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "chua-nam-nha",
+      "title": "Chùa Nam Nhã",
+      "summary": "Chùa Nam Nhã trong danh mục địa điểm văn hóa Cần Thơ.",
+      "description": "Chùa Nam Nhã trong danh mục địa điểm văn hóa Cần Thơ. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["van-hoa"],
+      "audienceCodes": [],
+      "address": null,
+      "location": null,
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": null
+  },
+  {
+    "wikidataId": "Q18460718",
+    "revision": 1993404035,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "thien-vien-truc-lam-phuong-nam",
+      "title": "Thiền viện Trúc Lâm Phương Nam",
+      "summary": "Thiền viện Trúc Lâm Phương Nam tại Cần Thơ.",
+      "description": "Thiền viện Trúc Lâm Phương Nam tại Cần Thơ. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["van-hoa"],
+      "audienceCodes": [],
+      "address": null,
+      "location": null,
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": null
+  },
+  {
+    "wikidataId": "Q5029086",
+    "revision": 1838499012,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "bao-tang-can-tho",
+      "title": "Bảo tàng Cần Thơ",
+      "summary": "Bảo tàng Cần Thơ, địa điểm tìm hiểu văn hóa địa phương.",
+      "description": "Bảo tàng Cần Thơ, địa điểm tìm hiểu văn hóa địa phương. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["van-hoa"],
+      "audienceCodes": [],
+      "address": null,
+      "location": {
+        "latitude": 10.0352,
+        "longitude": 105.7867
+      },
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Can_Tho_Museum.jpg/1280px-Can_Tho_Museum.jpg",
+      "alt": "Bảo tàng Cần Thơ",
+      "attribution": "Daaé",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:Can_Tho_Museum.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Can_Tho_Museum.jpg"
+    }
+  },
+  {
+    "wikidataId": "Q16481042",
+    "revision": 1843443280,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "kham-lon-can-tho",
+      "title": "Khám Lớn Cần Thơ",
+      "summary": "Khám Lớn Cần Thơ, một địa điểm lịch sử tại Cần Thơ.",
+      "description": "Khám Lớn Cần Thơ, một địa điểm lịch sử tại Cần Thơ. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["van-hoa"],
+      "audienceCodes": [],
+      "address": null,
+      "location": {
+        "latitude": 10.036291,
+        "longitude": 105.788503
+      },
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Kh%C3%A1m_l%E1%BB%9Bn_%E1%BB%9F_C%E1%BA%A7n_Th%C6%A1.jpg/1280px-Kh%C3%A1m_l%E1%BB%9Bn_%E1%BB%9F_C%E1%BA%A7n_Th%C6%A1.jpg",
+      "alt": "Khám Lớn Cần Thơ",
+      "attribution": "Bùi Thụy Đào Nguyên",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kh%C3%A1m_l%E1%BB%9Bn_%E1%BB%9F_C%E1%BA%A7n_Th%C6%A1.jpg"
+    }
+  },
+  {
+    "wikidataId": "Q109430419",
+    "revision": 1523197089,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "cho-can-tho",
+      "title": "Chợ Cần Thơ",
+      "summary": "Chợ Cần Thơ trong danh mục khám phá địa phương.",
+      "description": "Chợ Cần Thơ trong danh mục khám phá địa phương. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["cho-dia-phuong"],
+      "audienceCodes": [],
+      "address": null,
+      "location": null,
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": null
+  },
+  {
+    "wikidataId": "Q1151193",
+    "revision": 2570511671,
+    "checkedAt": "2026-11-29T19:14:07.103Z",
+    "item": {
+      "kind": "place",
+      "slug": "cau-can-tho",
+      "title": "Cầu Cần Thơ",
+      "summary": "Cầu Cần Thơ, công trình cầu qua sông Hậu.",
+      "description": "Cầu Cần Thơ, công trình cầu qua sông Hậu. Thông tin cơ bản được đối chiếu từ nguồn mở. Chưa có thông tin giá, giờ mở cửa và điều kiện tiếp cận hiện hành; hãy kiểm tra trước khi đi.",
+      "areaCode": "can-tho",
+      "categoryCodes": ["song-nuoc"],
+      "audienceCodes": [],
+      "address": null,
+      "location": {
+        "latitude": 10.035,
+        "longitude": 105.8125
+      },
+      "price": {
+        "status": "unknown",
+        "min": null,
+        "max": null,
+        "currency": "VND",
+        "note": null
+      },
+      "schedule": {
+        "status": "unknown",
+        "summary": null,
+        "windows": []
+      },
+      "website": null,
+      "phone": null,
+      "images": [],
+      "place": {
+        "accessInformation": null
+      },
+      "experience": null,
+      "event": null
+    },
+    "media": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/82/DSC_8728_%2817815712628%292.jpg",
+      "alt": "Cầu Cần Thơ",
+      "attribution": "Anh Khoa",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:DSC_8728_(17815712628)2.jpg"
+    }
+  }
+]

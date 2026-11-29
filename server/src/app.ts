@@ -9,6 +9,7 @@ import type {
 import { log } from './infrastructure/logger.js';
 import type { Pool } from 'pg';
 import { identityRouter } from './modules/identity/index.js';
+import { discoveryRouters } from './modules/discovery/index.js';
 
 export function createApp(
   writeLog = log,
@@ -20,6 +21,7 @@ export function createApp(
   app.disable('x-powered-by');
   app.use((request, response, next) => {
     const requestId = randomUUID();
+    response.locals.requestId = requestId;
     const started = performance.now();
     response.setHeader('X-Request-Id', requestId);
     response.setHeader('Cache-Control', 'no-store');
@@ -39,9 +41,28 @@ export function createApp(
     next();
   });
 
+  app.use('/api/v1/admin/catalog', express.json({ limit: '96kb' }));
   app.use(express.json({ limit: '16kb' }));
   if (database)
     app.use('/api/v1/auth', identityRouter(database, localSkipVerification));
+  if (database) {
+    const discovery = discoveryRouters(database, localSkipVerification);
+    app.use('/api/v1/discovery', discovery.publicRouter);
+    app.use('/api/v1/admin/catalog', discovery.adminRouter);
+  } else {
+    app.use(
+      ['/api/v1/discovery', '/api/v1/admin/catalog'],
+      (_request, response) => {
+        response.status(503).json({
+          ok: false,
+          error: {
+            code: 'DATABASE_NOT_CONFIGURED',
+            message: 'Dữ liệu Discovery chưa được cấu hình.',
+          },
+        } satisfies ApiError);
+      },
+    );
+  }
   app.get('/api/v1/health', (_request, response) => {
     response.json({
       ok: true,

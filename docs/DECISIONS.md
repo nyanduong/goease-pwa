@@ -70,3 +70,15 @@ Recovery vẫn gửi Mailpit thật dù bật bỏ OTP đăng ký local. Google 
 ## Mật khẩu khi nghiệm thu — 30/11/2026
 
 Chủ dự án yêu cầu “validate lại thành 6 ký tự ... cho dễ test”. Giới hạn hiện hành là 6–128 ký tự, đồng bộ đăng ký/login/recovery/đổi mật khẩu ở UI và API. Không đổi hash hoặc dữ liệu mật khẩu cũ. Chính sách trước release cần rà soát lại; chưa tự đặt cờ môi trường khác với yêu cầu.
+
+## M1 Discovery backend và bàn giao — 30/11/2026
+
+Nguồn phê duyệt: yêu cầu **GOEASE — M1 DISCOVERY: BACKEND IMPLEMENTATION & ANTIGRAVITY HANDOFF** do chủ dự án cung cấp trong chat. Chủ dự án giao Codex triển khai schema Discovery theo ERD v0.2, Admin Catalog, public feed/search/detail/map, shared contracts và seed có nguồn; tự kiểm chứng với PostgreSQL thật và hai subagent review. Yêu cầu này **cho phép commit/push backend lên origin/nyan sau verification, trước khi giao frontend**, không chờ nghiệm thu backend qua Postman/SQL/DBeaver. Frontend vẫn chờ chủ dự án nghiệm thu trước commit/push. Không tạo nhánh, PR, merge hoặc chạy CI/CD.
+
+Phạm vi được chỉ định gồm Admin Catalog tối thiểu, T01/T02/T05 và map; không chốt toàn bộ cấu trúc Admin/Partner. T02 mobile dùng Compact List mặc định. E2/T01 là Golden Reference, tên Dấu ấn giữ nguyên. Không tự đóng các open decisions thương mại hoặc quyền riêng tư.
+
+Triển khai dùng `pg`, migration SQL `003_discovery.sql`, 13 bảng có consumer thực tế. Publish yêu cầu bằng chứng hiện hành và quyền sử dụng; cập nhật nội dung/nguồn đưa về nháp để rà soát. Khóa version/transaction/audit request ID là lựa chọn kỹ thuật bảo vệ quy tắc đã giao, không thêm vai trò hoặc giao dịch thương mại. Seed local chỉ xác minh các facts nguồn mở và giấy phép được đối chiếu; nhãn UI **Đã đối chiếu nguồn**, không khẳng định khảo sát tại chỗ. [Contract, schema, mapping và giới hạn](discovery-m1.md).
+
+Chủ dự án cũng chỉ đạo dùng kết nối quản trị DBeaver và sau đó cho phép xử lý đầy đủ quyền local để bật PostGIS. Kết nối DBeaver hiện có dùng role ứng dụng, nên setup sử dụng quyền quản trị Windows cho thao tác database local một lần; đã khôi phục cấu hình xác thực sau setup. Không thay quyền role ứng dụng, không reset Identity/MongoDB.
+
+DISC-06 và DISC-07 tiếp tục nằm trong V1: sponsored placement chờ nghiệp vụ thương mại; phản ánh catalog/queue chờ SupportCase/Operations. Dữ liệu pilot, chủ thể vận hành/xác minh Q01–Q02 và các điều kiện release vẫn PENDING ngoài phần facts nguồn mở M1. [Prompt bàn giao](discovery-antigravity-handoff.md).

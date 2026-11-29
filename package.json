@@ -18,6 +18,7 @@
     "test": "npm run build --workspace @goease/contracts && npm run test --workspace @goease/server",
     "test:e2e": "playwright test --config client/playwright.config.ts",
     "db:migrate": "tsx server/src/infrastructure/migrate.ts",
+    "db:seed:discovery": "tsx --env-file-if-exists=server/.env server/src/modules/discovery/discovery.seed.ts",
     "admin:bootstrap": "tsx server/src/modules/identity/identity.bootstrap.ts",
     "test:e2e:identity": "playwright test --config client/playwright.identity.config.ts"
   },

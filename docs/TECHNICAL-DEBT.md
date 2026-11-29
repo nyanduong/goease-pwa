@@ -7,6 +7,16 @@
 
 Tiếp tục chạy typecheck, lint, test và build local phù hợp với từng task.
 
+## M1 Discovery — phần còn lại của V1
+
+- DISC-06: sponsored placement/nhãn cần căn cứ chiến dịch và duyệt thương mại. Backend M1 chưa tạo ranking tài trợ.
+- DISC-07: phản ánh sai/hết hạn + queue/trạng thái cần SupportCase/Operations; vẫn thuộc V1, chưa triển khai trong M1.
+- ADM-02/05: catalog thủ công đã có; import/dedup nâng cao và worker/enrichment monitoring chưa triển khai.
+- Dữ liệu pilot cần owner chốt người vận hành/xác minh Q01–Q02. Seed nguồn mở chỉ có facts cơ bản, 4 tọa độ/4 ảnh; thiếu giá, giờ, nhóm đi cùng và sự kiện thực có lịch. Không bù bằng dữ liệu giả. Nguồn ảnh remote cần UI fallback/attribution.
+- Search M1 chưa hỗ trợ bỏ dấu tiếng Việt; geometry bbox chưa hỗ trợ vượt kinh tuyến 180°. `today/weekend` là giao lịch theo ngày, không là open-now. Các giới hạn được ghi trong [tài liệu API](discovery-m1.md).
+- Driver pg8 hiện đọc pgpass local; thư viện cảnh báo bỏ hỗ trợ pgpass trong pg9. Chưa nâng major hoặc đổi cơ chế credentials trong task này.
+- Build cuối M1 đạt, Vite cảnh báo JS chunk 509.74 kB. Chưa thực hiện code splitting UI ngoài phạm vi backend; kiểm tra lại trong task frontend nếu thay bundle.
+
 ## Đóng Documentation Reset
 
 Phạm vi cleanup đã hoàn thành theo kết quả kiểm tra đã ghi nhận tại hai mốc `8d31de7` và `24f17a0`.

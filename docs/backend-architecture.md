@@ -79,3 +79,9 @@ SMTP vẫn được gọi trong transaction đăng ký như baseline. Bootstrap 
 Kết quả kiểm tra refactor: typecheck, lint, production build đạt; 9/9 backend tests và 3/3 Playwright tests đạt. Migration runner chạy lại thành công trên database test ở cả đường dẫn source và dist; không đổi SQL migration hoặc schema.
 
 M0.05B bổ sung customer.service/validation và google.provider trong module Identity; routes/controller/repository hiện có tiếp tục sở hữu HTTP và SQL. Google config nằm trong config/google.config.ts. Không thêm module nghiệp vụ khác.
+
+## M1 Discovery
+
+`modules/discovery/index.ts` export route factory cho composition root. Routes tách public/admin, controller xử lý HTTP/Origin/errors, service điều phối use cases và transaction, repository sở hữu SQL/PostGIS, rules giữ điều kiện bằng chứng và khung thời gian. Seed CLI có consumer thật, dùng cùng repository và kiểm tra bằng chứng. Validation/DTO công khai nằm ở `packages/contracts/src/discovery.ts`.
+
+Identity chỉ mở thêm `identityAccess` ở public index để tái sử dụng session/role/error middleware hiện có; Discovery không import implementation riêng hoặc truy vấn bảng Identity. Audit Catalog có actor FK tới account nhưng ghi vào bảng của chính module. Infrastructure không phụ thuộc module. [Schema, contracts và verification M1](discovery-m1.md).

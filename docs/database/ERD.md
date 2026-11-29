@@ -218,3 +218,9 @@ Migration `002_customer_account.sql` mở rộng UserAccount hiện có: `displa
 `email_challenge.purpose` phân biệt `email_verification` và `password_recovery`, CHECK và index theo user/purpose; dữ liệu cũ mặc định là xác minh email. Recovery chỉ nhận đúng purpose, khóa account rồi challenge, hạn 10 phút/5 lần thử, băm OTP, dùng một lần; đổi/reset mật khẩu thu hồi các phiên và challenges cũ trong cùng transaction. Google dùng credential ngẫu nhiên không công bố cho password_hash, cho phép đặt mật khẩu bằng recovery email. Audit ghi hành động, không ghi giá trị hồ sơ/password/code/token.
 
 ConsentRecord và quy tắc retention/xuất/xóa vẫn PENDING theo xác nhận Q10 của chủ dự án ngày 28/11/2026. Chưa tạo bảng hay giả định chính sách.
+
+## Ánh xạ triển khai M1 Discovery
+
+Theo yêu cầu M1 ngày 30/11/2026, migration `003_discovery.sql` triển khai GeographicArea, CatalogItem, Place, Experience, EventOccurrence và SourceEvidence. Taxonomy/category/audience, bảng nối, lịch tuần, media có nguồn và audit đưa tổng bảng mới lên 13. Đây là ánh xạ vật lý cho nhóm Discovery, không triển khai toàn bộ 37 entities hoặc thay cardinality conceptual. Không bổ sung OperationsTask rỗng khi chưa có ingestion/queue consumer. [Data dictionary, ràng buộc, indexes và API](../discovery-m1.md#schema-vật-lý).
+
+Catalog đúng một subtype; giá unknown khác free; nguồn và media kiểm tra quyền/phạm vi/revision; publish phải verified; hình ảnh gắn source cùng item; lịch/điểm xác minh phục vụ filter/PostGIS; event đã hết hạn không thuộc feed upcoming. Audit riêng của Catalog giữ actor, request ID, action, reason, version và thời điểm. Bản nháp và review notes không xuất hiện trong projection public. DISC-06/07 cùng các quyết định pilot chưa tự được đóng bởi schema này.

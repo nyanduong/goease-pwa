@@ -33,3 +33,5 @@ Checkpoint `1f33cfcc01d12c87883b5df3d87df79737b919c3` lưu source, tests, script
 [Backend architecture](backend-architecture.md) mô tả cấu trúc module, trách nhiệm từng lớp và ranh giới phụ thuộc của backend hiện tại.
 
 [M0.05B Customer Account](identity-customer.md) ghi API, cấu hình Google, nghiệm thu và các phần Q10 còn PENDING.
+
+[M1 Discovery backend](discovery-m1.md) ghi API/contracts, migration PostgreSQL/PostGIS, seed có nguồn, verification và giới hạn DISC-06/07. [Bàn giao Antigravity](discovery-antigravity-handoff.md) giới hạn frontend, design và checklist nghiệm thu trên client.
