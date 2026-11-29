@@ -2,8 +2,8 @@ import { createBrowserRouter } from 'react-router';
 import { travelerSections } from '../config/traveler-sections';
 import { TravelerLayout } from '../layouts/traveler-layout';
 import { DiscoverPage } from '../features/discover/pages/discover-page';
-import { RecoveryPage } from '../features/identity/recovery-page';
-import { AccountPage } from '../features/identity/account-page';
+import { RecoveryPage } from '../features/identity/pages/recovery-page';
+import { AccountPage } from '../features/identity/pages/account-page';
 import {
   NotFoundPage,
   RouteErrorPage,

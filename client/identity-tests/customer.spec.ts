@@ -40,7 +40,9 @@ for (const width of [1280, 390])
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect(page).toHaveURL(/toi/);
     await page.getByLabel('Tên hiển thị').fill('An Cần Thơ');
-    await page.getByLabel('Sở thích khám phá').fill('Ẩm thực địa phương');
+    await page
+      .getByRole('textbox', { name: 'Sở thích khám phá (tùy chọn)' })
+      .fill('Ẩm thực địa phương');
     await page.getByRole('button', { name: 'Lưu thông tin' }).click();
     await expect(page.getByText('Đã lưu thông tin của bạn.')).toBeVisible();
     await page.reload();

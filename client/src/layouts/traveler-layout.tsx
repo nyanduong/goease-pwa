@@ -14,7 +14,13 @@ export function TravelerLayout() {
   useEffect(() => {
     document.title = activeSection
       ? `${activeSection.label} · GoEase`
-      : ['/dang-nhap', '/dang-ky', '/xac-minh', '/admin'].includes(pathname)
+      : [
+            '/dang-nhap',
+            '/dang-ky',
+            '/xac-minh',
+            '/quen-mat-khau',
+            '/admin',
+          ].includes(pathname)
         ? 'Tài khoản · GoEase'
         : 'Không tìm thấy trang · GoEase';
     if (previousPath.current === pathname) return;
