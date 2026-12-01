@@ -76,7 +76,7 @@ async function addOuting(pool: Pool, ownerId: string) {
 }
 
 test(
-  '004 preserves Identity, Discovery and the applied migration ledger, then reruns unchanged',
+  '004 and 005 preserve Identity, Discovery, snapshot receipts and the applied migration ledger',
   { skip: !process.env.GOEASE_TEST_DATABASE_URL },
   async (t) => {
     const db = await testDatabase();
@@ -123,7 +123,39 @@ test(
     const oldLedger = (
       await db.pool.query('SELECT * FROM schema_migration ORDER BY version')
     ).rows;
+    const fourth = '004_outings.sql';
+    const sql = await readFile(
+      new URL(`../../migrations/${fourth}`, import.meta.url),
+      'utf8',
+    );
+    await transaction(db.pool, async (client) => {
+      await client.query(sql);
+      await client.query(
+        'INSERT INTO schema_migration(version,checksum) VALUES($1,$2)',
+        [fourth, createHash('sha256').update(sql).digest('hex')],
+      );
+    });
+    const oldOuting = await addOuting(db.pool, ownerId);
+    const oldShare = (
+      await db.pool.query(
+        "INSERT INTO share_link(id,outing_id,token_hash,expires_at,public_projection,outing_version) VALUES($1,$2,$3,now()+interval '2 days',$4,1) RETURNING *",
+        [
+          randomUUID(),
+          oldOuting,
+          '2'.repeat(64),
+          { title: 'Legacy snapshot', proposedTime: null, items: [] },
+        ],
+      )
+    ).rows[0];
     await migrate(db.pool);
+    assert.deepEqual(
+      (
+        await db.pool.query('SELECT * FROM share_link WHERE id=$1', [
+          oldShare.id,
+        ])
+      ).rows[0],
+      { ...oldShare, mode: 'snapshot' },
+    );
     assert.deepEqual(
       await Promise.all(
         tables.map(
@@ -138,7 +170,7 @@ test(
     assert.deepEqual(newLedger.slice(0, 3), oldLedger);
     assert.deepEqual(
       newLedger.map((row: { version: string }) => row.version),
-      [...previousMigrations, '004_outings.sql'],
+      [...previousMigrations, fourth, '005_outing_invitations.sql'],
     );
     await addOuting(db.pool, ownerId);
     const outingBeforeRerun = (await db.pool.query('SELECT * FROM outing'))

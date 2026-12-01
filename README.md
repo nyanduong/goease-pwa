@@ -74,6 +74,8 @@ M1 đã bổ sung backend Discovery và Admin Catalog, migration PostgreSQL/Post
 
 M1 đã đóng phạm vi chức năng tại `f5300d1`; phần thẩm mỹ Admin được hoãn. M2.01 bổ sung kèo ngắn: lưu theo tài khoản, 0–5 lựa chọn ở nháp/1–5 khi hoàn chỉnh, version conflict và link public read-only có expiry/revoke. Chạy migration 004 trước khi dùng; không có seed Outings. [API và verification M2.01](docs/outings-m2-01.md) · [Bàn giao frontend Antigravity](docs/outings-antigravity-handoff.md). Backend bảo vệ ngữ cảnh tài khoản tại `aa97732`. Frontend desktop-first đã được push theo từng phase lên `origin/nyan` ngày 01/12/2026. Chủ dự án đang nghiệm thu giao diện.
 
+Backend **Rủ bạn đi chơi** dùng migration `005_outing_invitations.sql` và `GOEASE_INVITATION_KEY` riêng của server. Lời mời live có hạn mặc định 7 ngày và đọc bản kèo công khai mới nhất mỗi lần mở. Các link snapshot đã gửi vẫn dùng được theo quyền và hạn cũ. [Cấu hình và contract lời mời](docs/outings-m2-01.md#rủ-bạn-đi-chơi)
+
 ## Tổ chức mã
 
 | Thư mục                                    | Nội dung                                                                      |

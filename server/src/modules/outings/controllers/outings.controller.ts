@@ -5,16 +5,26 @@ import {
   outingExpectedAccountHeader,
   outingExpectedAccountIdSchema,
   outingListResponseSchema,
+  outingInvitationStatusResponseSchema,
+  outingInvitationResponseSchema,
+  outingInvitationExpiryResponseSchema,
   outingResponseSchema,
   outingShareCreateResponseSchema,
   outingShareListResponseSchema,
   outingShareRevokeResponseSchema,
   publicOutingResponseSchema,
+  publicOutingInvitationResponseSchema,
 } from '@goease/contracts';
 import type { outingsService } from '../services/outings.service.js';
+import type { outingInvitationService } from '../services/outing-invitation.service.js';
+import type { sharedOutingService } from '../services/shared-outing.service.js';
 import { OutingError } from '../rules/outings.rules.js';
 
-export function outingsController(service: ReturnType<typeof outingsService>) {
+export function outingsController(
+  service: ReturnType<typeof outingsService>,
+  invitation: ReturnType<typeof outingInvitationService>,
+  readShared: ReturnType<typeof sharedOutingService>,
+) {
   const list: RequestHandler = async (request, response) => {
     response.json(
       outingListResponseSchema.parse({
@@ -120,11 +130,53 @@ export function outingsController(service: ReturnType<typeof outingsService>) {
     );
   };
   const publicShare: RequestHandler = async (request, response) => {
+    const { title, proposedTime, timeZone, sharedAt, expiresAt, items } =
+      await readShared(request.params.token);
     response.json(
       publicOutingResponseSchema.parse({
         ok: true,
-        data: await service.publicShare(request.params.token),
+        data: { title, proposedTime, timeZone, sharedAt, expiresAt, items },
       }),
+    );
+  };
+  const publicInvitation: RequestHandler = async (request, response) => {
+    const token = /^Bearer (\S+)$/i.exec(
+      request.get('Authorization') ?? '',
+    )?.[1];
+    response.json(
+      publicOutingInvitationResponseSchema.parse({
+        ok: true,
+        data: await readShared(token),
+      }),
+    );
+  };
+  const invitationStatus: RequestHandler = async (request, response) => {
+    response.json(
+      outingInvitationStatusResponseSchema.parse({
+        ok: true,
+        data: await invitation.status(
+          response.locals.account.id,
+          request.params.id,
+        ),
+      }),
+    );
+  };
+  const ensureInvitation: RequestHandler = async (request, response) => {
+    const data = await invitation.ensure(request.params.id, request.body, {
+      id: response.locals.account.id,
+      requestId: response.locals.requestId,
+    });
+    response.json(outingInvitationResponseSchema.parse({ ok: true, data }));
+  };
+  const changeInvitationExpiry: RequestHandler = async (request, response) => {
+    const data = await invitation.changeExpiry(
+      request.params.id,
+      request.params.shareId,
+      request.body,
+      { id: response.locals.account.id, requestId: response.locals.requestId },
+    );
+    response.json(
+      outingInvitationExpiryResponseSchema.parse({ ok: true, data }),
     );
   };
   const protectWrites: RequestHandler = (request, _response, next) => {
@@ -222,6 +274,10 @@ export function outingsController(service: ReturnType<typeof outingsService>) {
     createShare,
     revokeShare,
     publicShare,
+    publicInvitation,
+    invitationStatus,
+    ensureInvitation,
+    changeInvitationExpiry,
     protectWrites,
     authorizeTraveler,
     privacyHeaders,

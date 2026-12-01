@@ -49,6 +49,13 @@ export const outingShareCreateSchema = z.strictObject({
   expiresAt: instant,
 });
 export const outingShareRevokeSchema = z.strictObject({});
+export const outingInvitationEnsureSchema = z.strictObject({
+  version,
+  expiresAt: instant.optional(),
+});
+export const outingInvitationExpirySchema = z.strictObject({
+  expiresAt: instant,
+});
 const pageNumber = z
   .string()
   .regex(/^[1-9]\d{0,3}$/)
@@ -146,6 +153,24 @@ export const outingShareRevokeResponseSchema = z.strictObject({
   ok: z.literal(true),
   data: z.strictObject({ revoked: z.literal(true) }),
 });
+export const outingInvitationStatusResponseSchema = z.strictObject({
+  ok: z.literal(true),
+  data: z.strictObject({ activeShare: outingShareSchema.nullable() }),
+});
+export const outingInvitationResponseSchema =
+  outingShareCreateResponseSchema.refine(
+    ({ data }) => data.sharePath === `/chia-se/loi-moi#${data.token}`,
+  );
+export type OutingInvitationEnsure = z.input<
+  typeof outingInvitationEnsureSchema
+>;
+export type OutingInvitationResult = z.infer<
+  typeof outingInvitationResponseSchema
+>['data'];
+export const outingInvitationExpiryResponseSchema = z.strictObject({
+  ok: z.literal(true),
+  data: outingShareSchema,
+});
 export const publicOutingResponseSchema = z.strictObject({
   ok: z.literal(true),
   data: z.strictObject({
@@ -158,6 +183,7 @@ export const publicOutingResponseSchema = z.strictObject({
   }),
 });
 export const outingErrorCodes = [
+  'INVITATION_KEY_UNAVAILABLE',
   'UNAUTHENTICATED',
   'DATABASE_NOT_CONFIGURED',
   'INVALID_REQUEST',
@@ -176,6 +202,16 @@ export const outingErrorCodes = [
   'OUTING_REMOVED',
   'DATABASE_UNAVAILABLE',
 ] as const;
+export const publicOutingInvitationResponseSchema = z.strictObject({
+  ok: z.literal(true),
+  data: publicOutingResponseSchema.shape.data.extend({
+    mode: z.enum(['snapshot', 'live']),
+    updatedAt: instant,
+  }),
+});
+export type PublicOutingInvitation = z.infer<
+  typeof publicOutingInvitationResponseSchema
+>['data'];
 export type OutingWrite = z.infer<typeof outingWriteSchema>;
 export type OutingChoice = z.infer<typeof outingChoiceSchema>;
 export type OutingCreate = z.infer<typeof outingCreateSchema>;

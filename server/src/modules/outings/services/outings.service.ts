@@ -6,12 +6,10 @@ import {
   outingShareCreateSchema,
   outingShareListQuerySchema,
   outingShareRevokeSchema,
-  outingShareTokenSchema,
   outingUpdateSchema,
   type CatalogItem,
   type Outing,
   type OutingWrite,
-  type PublicOuting,
 } from '@goease/contracts';
 import type { discoveryCatalog } from '../../discovery/index.js';
 import type { OutingsRepository } from '../repositories/outings.repository.js';
@@ -193,6 +191,19 @@ export function outingsService(
         requireAvailable(data.outing, available, current);
         await repo.update(id, data.outing);
         await repo.replaceItems(id, data.outing);
+        if (current.status === 'ready' && data.outing.status === 'draft') {
+          const slot = await repo.invitationSlot(id);
+          if (slot) {
+            await repo.revokeShare(id, slot.share.id);
+            await repo.audit(
+              id,
+              actor,
+              'share_revoked',
+              'Chủ kèo chuyển kế hoạch về bản nháp.',
+              slot.share.id,
+            );
+          }
+        }
         await repo.audit(
           id,
           actor,
@@ -320,39 +331,6 @@ export function outingsService(
         );
       });
       return { revoked: true as const };
-    },
-    async publicShare(tokenInput: unknown): Promise<PublicOuting> {
-      const parsed = outingShareTokenSchema.safeParse(tokenInput);
-      if (!parsed.success) outingNotFound();
-      const hash = hashOutingValue(parsed.data);
-      const share = await repository.publicShare(hash);
-      if (!share) outingNotFound();
-      const available = await catalog.publicItems(
-        share.snapshot.items.map((item) => item.catalog.id),
-      );
-      // Recheck expiry/revocation after catalog IO; requests beginning after
-      // revocation commits cannot return a cached share.
-      if (!(await repository.publicShare(hash))) outingNotFound();
-      const current = new Map(available.map((item) => [item.id, item]));
-      return {
-        title: share.snapshot.title,
-        proposedTime: share.snapshot.proposedTime,
-        timeZone: discoveryTimeZone,
-        sharedAt: share.createdAt,
-        expiresAt: share.expiresAt,
-        items: share.snapshot.items.map((item) => {
-          const live = current.get(item.catalog.id);
-          const eligible = live?.version === item.catalogVersion;
-          // Expiry is time-dependent even when the catalog version is unchanged.
-          return {
-            position: item.position,
-            availability: eligible ? 'available' : 'unavailable',
-            catalog: eligible
-              ? { ...item.catalog, eventState: live.eventState }
-              : null,
-          };
-        }),
-      };
     },
   };
 }

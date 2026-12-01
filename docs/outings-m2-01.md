@@ -4,6 +4,37 @@ Nguồn phạm vi: yêu cầu chủ dự án **CLOSE M1 & IMPLEMENT M2.01 OUTING
 
 M1 đã đóng về phạm vi chức năng tại `f5300d1dc40a8ce9485bf8b847a04b874da41229`, push được xác minh trùng remote. Thẩm mỹ Admin được hoãn; DISC-06/07 và các yêu cầu V1 còn mở giữ nguyên. Backend M2.01 phải qua verification và push trước khi giao frontend; tài liệu này không tuyên bố frontend Outings đã hoàn thành.
 
+## Rủ bạn đi chơi
+
+Từ migration 005, giao diện lời mời dùng các API dưới đây. Các mục về snapshot và lượt nghiệm thu trước ngày 01/12 bên dưới mô tả luồng tương thích của client cũ.
+
+| HTTP dưới `/api/v1` | Request và kết quả |
+| --- | --- |
+| GET `/outings/:id/invitation` | Chủ kèo đọc trạng thái. `outingInvitationStatusResponseSchema` trả `data.activeShare` là metadata hoặc null. Mở màn hình hay refresh chỉ cần GET. |
+| PUT `/outings/:id/invitation` | Khi chủ động rủ bạn, gửi `{version, expiresAt?}` theo `outingInvitationEnsureSchema`. HTTP 200 theo `outingInvitationResponseSchema` với `data.{share,token,sharePath}`. Lấy lại cùng grant còn hiệu lực, kể cả trên thiết bị khác. Hạn truyền khi tạo lần đầu, mặc định 168 giờ. Đổi hạn của grant hiện tại dùng PATCH. |
+| PATCH `/outings/:id/invitation/:shareId` | `{expiresAt}` là ISO có offset trong tương lai. `outingInvitationExpiryResponseSchema` trả metadata đã cập nhật, URL giữ nguyên. ID cũ hoặc grant đã kết thúc trả 404. |
+| DELETE `/outings/:id/share-links/:shareId` | Gửi `{}` để thu hồi theo đúng grant, dùng được cho cả snapshot cũ. GET danh sách share-links cũ chỉ trả metadata phân trang. |
+| GET `/shared/outings/invitation` | Guest gửi `Authorization: Bearer <token>`. `publicOutingInvitationResponseSchema` trả projection gồm tên, giờ dự kiến, múi giờ, thứ tự và card public, `mode`, `sharedAt`, `updatedAt`, `expiresAt`. Với live, updatedAt là lần lưu kèo. Với snapshot, đó là lúc chụp. |
+
+**Quyền và dữ liệu.** Các API chủ kèo yêu cầu session Traveler đúng owner. Request ghi cần Origin web hợp lệ và JSON. Version cũ trả 409 `CONFLICT`. Cấp mới cần kèo ready có 1–5 lựa chọn đang public. Catalog bị rút sau khi cấp chỉ để lại vị trí và `catalog:null`, kể cả khi mọi điểm đã bị rút. Lời mời live có thể hiển thị card hiện hành sau khi điểm được xuất bản lại. Snapshot vẫn áp dụng kiểm tra version catalog gốc. Chuyển kèo về draft thu hồi lời mời live trong transaction lưu. Xóa kèo thu hồi mọi link. Guest nhận cùng lỗi 404 cho token sai, hết hạn, bị thu hồi và kèo đã xóa. Lưu đồng thời với đọc được thử lại phía server một lần, sau đó có thể trả 409 để client tải lại.
+
+**URL và riêng tư.** Tạo URL bằng `new URL(sharePath, location.origin)`. Path mới là `/chia-se/loi-moi#<token>`. Fragment ở lại trong trình duyệt khi tải HTML. Route cũ `/chia-se/keo/:token` vẫn phục vụ snapshot và có thể dùng cùng API Bearer để đọc. Trình đọc legacy `GET /shared/outings/:token` giữ nguyên dạng JSON cũ. API trả `Cache-Control: no-store`. Trang nhận lời mời cần đặt no-referrer/noindex, dùng fetch no-store, làm mới khi browser khôi phục trang từ lịch sử và xóa dữ liệu cũ khi mất quyền, đổi token hoặc mất mạng. Chỉ dùng public projection khi render thiệp. QR được tạo ngay trên thiết bị. Thiệp PNG là bản tại thời điểm xuất.
+
+**Cấu hình.** Áp dụng migration bằng CLI hiện tại. Đặt `GOEASE_INVITATION_KEY` trong môi trường riêng của API hoặc `server/.env`. Dùng khóa ngẫu nhiên 32 byte dạng 64 chữ số hex, giữ ổn định qua restart và đồng nhất giữa các instance. Có thể cấp vào tệp env local đã gitignore bằng secret manager hoặc bộ sinh ngẫu nhiên của hệ điều hành. Server tính HMAC-SHA256 theo khóa, nhãn mục đích và UUID ngẫu nhiên của từng grant. DB chỉ lưu SHA-256 của bearer. Thiếu khóa hoặc khóa khác với lúc phát hành khiến thao tác lấy URL trả 503 `INVITATION_KEY_UNAVAILABLE`. Các link đã gửi vẫn đọc theo hash và có thể thu hồi. Khi đổi khóa, khôi phục khóa đúng để lấy lại URL, hoặc thu hồi rồi chủ động cấp lời mời mới bằng khóa mới. Không gửi khóa qua frontend, logs hay telemetry.
+
+### Kiểm chứng backend lời mời · 01/12/2026
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| Toàn bộ backend với PostgreSQL/PostGIS và SMTP local | 50/50 pass, 0 skip. Sáu PUT đồng thời nhận cùng URL. Có kiểm tra privacy, bản lưu mới nhất, rollback khi audit lỗi, đổi hạn, draft, xóa, thu hồi rồi cấp lại và hồi quy snapshot/Identity/Discovery. |
+| Review kiến trúc độc lập | 24/24 kiểm thử migration và Outings trên PostgreSQL. Kiểm tra riêng ràng buộc mode/projection, nhiều snapshot cùng tồn tại, unique live slot và cấp grant mới sau thu hồi. |
+| Review bảo mật độc lập | Năm lần khởi động API trong schema test. Đăng nhập lại và khởi động lại với cùng khóa khôi phục đúng URL. Khác hoặc thiếu khóa trả 503 khi cần lấy URL. Vẫn đọc và thu hồi được link cũ. Guest có ETag cũ nhận 404 no-store sau thu hồi/hết hạn. Không thấy token hoặc khóa trong log Express đã thu. |
+| Runtime và CLI trong schema test | Source và compiled production startup chạy được luồng login → tạo kèo → lời mời → guest → thu hồi. Migration source/compiled chạy lại giữ đủ 5 checksum và thời điểm áp dụng. Seed Discovery chạy lại giữ nguyên 10 bản ghi. |
+| Kiểm tra workspace | Typecheck, lint, clean build và 18/18 Playwright hồi quy giao diện hiện tại đều đạt. Graph 42 source files không có vòng lặp, output build khớp source. Vite vẫn cảnh báo bundle hiện tại trên 500 kB. |
+| Database ứng dụng local | Áp dụng 005 và chạy lại. Hai receipt snapshot cũ giữ nguyên các trường, kể cả hash, projection và expiry. Bốn ledger entry trước đó giữ nguyên. |
+
+Thiệp, QR, chia sẻ qua hệ thống, hành vi khôi phục trang trong browser và ảnh nghiệm thu các kích thước thuộc phần bàn giao frontend.
+
 ## Trách nhiệm client và server
 
 | Phạm vi | Hành vi thực tế / yêu cầu tích hợp |

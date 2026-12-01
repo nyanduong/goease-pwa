@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readLocalIdentityMode } from './config/identity.config.js';
+import { readInvitationKey } from './config/invitation.config.js';
 import { createApp } from './app.js';
 import { readConfig } from './config/server.config.js';
 import { createDatabasePool } from './infrastructure/database.js';
@@ -8,9 +9,11 @@ import { log } from './infrastructure/logger.js';
 function main() {
   let config;
   let localSkipVerification;
+  let invitationKey;
   try {
     config = readConfig(process.env);
     localSkipVerification = readLocalIdentityMode(process.env);
+    invitationKey = readInvitationKey(process.env);
   } catch (error) {
     log('error', 'api.config_invalid', {
       message:
@@ -29,7 +32,13 @@ function main() {
       }
     : undefined;
   const server = createServer(
-    createApp(log, checkDatabase, database, localSkipVerification),
+    createApp(
+      log,
+      checkDatabase,
+      database,
+      localSkipVerification,
+      invitationKey,
+    ),
   );
   let stopping = false;
 

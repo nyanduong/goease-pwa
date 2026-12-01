@@ -106,3 +106,11 @@ Hợp đồng tạo kèo nội bộ M2.01 được cập nhật đồng bộ bac
 ## Checkpoint frontend trước khi hoàn tất nghiệm thu desktop — 01/12/2026
 
 Sau khi nhận kết quả review và kiểm thử desktop, chủ dự án yêu cầu trong chat “commit & push code hiện tại lên nyan theo từng phase đi đã”. Yêu cầu áp dụng cho checkpoint đang review. Nghiệm thu giao diện và các lỗi còn mở được theo dõi ở [M2.01 Outings](outings-m2-01.md).
+
+## M2.01 · Rủ bạn đi chơi và lời mời live · 01/12/2026
+
+Nguồn phê duyệt là yêu cầu **GOEASE — M2.01 ENHANCEMENT: INVITE FRIENDS & LIVE OUTING** của chủ dự án. Với OUT-02, AT-05 và IA T10, hành động “Rủ bạn đi chơi” của chủ kèo đã lưu mở một lời mời chỉ đọc. Guest thấy bản công khai mới nhất đã lưu khi mở hoặc tải lại. Hành động lưu kèo riêng tư luôn cần thêm lựa chọn chủ động chia sẻ của chủ kèo mới cấp quyền lần đầu.
+
+Theo §4.3 của yêu cầu, áp dụng mặc định **7 ngày** cho lời mời live vì chính sách trước đây chỉ yêu cầu thời điểm tương lai. Chủ kèo có thể chọn hạn khác, đổi hạn của lời mời còn hiệu lực và thu hồi. Một kèo có tối đa một lời mời live còn hiệu lực. Retry và lấy lại URL giữ nguyên hạn hiện tại. Kèo chuyển lại thành nháp hoặc bị xóa sẽ thu hồi lời mời live. Muốn chia sẻ lại cần cấp quyền mới với URL mới.
+
+Snapshot đã phát hành tiếp tục dùng nội dung và hạn gốc. Client cũ mô tả rõ sự đồng ý chỉ áp dụng cho một bản chụp, nên endpoint tạo snapshot cũ vẫn phục vụ đúng hành động đó. Client mới dùng API lời mời cho mọi lần rủ bạn. Snapshot offline của Trip ở OUT-06/AT-19 thuộc luồng riêng. Chủ dự án cho phép commit/push backend sau hai vòng kiểm chứng độc lập và giao Antigravity làm frontend. [Contract và triển khai](outings-m2-01.md#rủ-bạn-đi-chơi).

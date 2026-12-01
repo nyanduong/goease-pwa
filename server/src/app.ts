@@ -17,6 +17,7 @@ export function createApp(
   checkDatabase?: () => Promise<void>,
   database?: Pool,
   localSkipVerification = false,
+  invitationKey?: Buffer,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -50,7 +51,11 @@ export function createApp(
     const discovery = discoveryRouters(database, localSkipVerification);
     app.use('/api/v1/discovery', discovery.publicRouter);
     app.use('/api/v1/admin/catalog', discovery.adminRouter);
-    const outings = outingsRouters(database, localSkipVerification);
+    const outings = outingsRouters(
+      database,
+      localSkipVerification,
+      invitationKey,
+    );
     app.use('/api/v1/outings', outings.ownerRouter);
     app.use('/api/v1/shared/outings', outings.publicRouter);
   } else {

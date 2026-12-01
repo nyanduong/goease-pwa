@@ -9,7 +9,7 @@ import type {
   OutingActor,
   OutingAuditAction,
   OutingRecord,
-  ShareRecord,
+  PublicShareRecord,
   ShareSnapshot,
 } from '../types/outings.types.js';
 
@@ -22,7 +22,8 @@ const outingProjection = `jsonb_build_object(
 const shareProjection = `jsonb_build_object(
   'id',s.id,'outingVersion',s.outing_version,'createdAt',s.created_at,
   'expiresAt',s.expires_at,'revokedAt',s.revoked_at,
-  'status',CASE WHEN s.revoked_at IS NOT NULL THEN 'revoked' WHEN s.expires_at<=clock_timestamp() THEN 'expired' ELSE 'active' END)`;
+  'status',CASE WHEN s.mode='live' AND s.expires_at<=s.revoked_at THEN 'expired'
+    WHEN s.revoked_at IS NOT NULL THEN 'revoked' WHEN s.expires_at<=clock_timestamp() THEN 'expired' ELSE 'active' END)`;
 
 export class OutingsRepository {
   constructor(
@@ -187,11 +188,54 @@ export class OutingsRepository {
       [id, outingId],
     );
   }
-  async publicShare(hash: string): Promise<ShareRecord | null> {
+  async invitationSlot(
+    outingId: string,
+  ): Promise<{ share: OutingShare; hash: string } | null> {
     const result = await this.db.query(
-      `SELECT ${shareProjection} || jsonb_build_object('snapshot',s.public_projection) AS share
+      `SELECT ${shareProjection} AS share, token_hash AS hash FROM share_link s
+       WHERE outing_id=$1 AND mode='live' AND revoked_at IS NULL`,
+      [outingId],
+    );
+    return result.rows[0] ?? null;
+  }
+  async insertInvitation(
+    outingId: string,
+    shareId: string,
+    hash: string,
+    version: number,
+    expiresAt?: string,
+  ) {
+    const result = await this.db.query(
+      `INSERT INTO share_link AS s(id,outing_id,token_hash,outing_version,mode,expires_at)
+       SELECT $1,$2,$3,$4,'live',COALESCE($5::timestamptz,clock_timestamp()+interval '168 hours')
+       WHERE $5::timestamptz IS NULL OR $5>clock_timestamp() RETURNING ${shareProjection} AS share`,
+      [shareId, outingId, hash, version, expiresAt],
+    );
+    return (result.rows[0]?.share ?? null) as OutingShare | null;
+  }
+  async changeInvitationExpiry(
+    outingId: string,
+    shareId: string,
+    expiresAt: string,
+  ) {
+    const result = await this.db.query(
+      `UPDATE share_link AS s SET expires_at=$3 WHERE outing_id=$1 AND id=$2 AND mode='live'
+       AND revoked_at IS NULL AND expires_at>clock_timestamp() AND $3::timestamptz>clock_timestamp()
+       RETURNING ${shareProjection} AS share`,
+      [outingId, shareId, expiresAt],
+    );
+    return (result.rows[0]?.share ?? null) as OutingShare | null;
+  }
+  async publicShare(hash: string): Promise<PublicShareRecord | null> {
+    const result = await this.db.query(
+      `SELECT jsonb_build_object('createdAt',s.created_at,'expiresAt',s.expires_at,'mode',s.mode)
+      || CASE WHEN s.mode='snapshot' THEN jsonb_build_object('snapshot',s.public_projection)
+      ELSE jsonb_build_object('title',o.title,'proposedTime',o.proposed_time,'updatedAt',o.updated_at,
+        'version',o.version,'selection',ARRAY(SELECT i.catalog_item_id FROM outing_item i
+          WHERE i.outing_id=o.id ORDER BY i.position)) END AS share
       FROM share_link s JOIN outing o ON o.id=s.outing_id
-      WHERE token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() AND o.deleted_at IS NULL`,
+      WHERE token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp() AND o.deleted_at IS NULL
+        AND (s.mode='snapshot' OR o.status='ready')`,
       [hash],
     );
     return result.rows[0]?.share ?? null;

@@ -20,9 +20,16 @@ export function outingsRoutes(
   ownerRouter.get('/:id/share-links', handlers.listShares);
   ownerRouter.post('/:id/share-links', handlers.createShare);
   ownerRouter.delete('/:id/share-links/:shareId', handlers.revokeShare);
+  ownerRouter.get('/:id/invitation', handlers.invitationStatus);
+  ownerRouter.put('/:id/invitation', handlers.ensureInvitation);
+  ownerRouter.patch(
+    '/:id/invitation/:shareId',
+    handlers.changeInvitationExpiry,
+  );
   ownerRouter.use(access.errors, handlers.errors);
   const publicRouter = Router();
   publicRouter.use(handlers.privacyHeaders);
+  publicRouter.get('/invitation', handlers.publicInvitation);
   publicRouter.get('/:token', handlers.publicShare);
   publicRouter.use(handlers.errors);
   return { ownerRouter, publicRouter };

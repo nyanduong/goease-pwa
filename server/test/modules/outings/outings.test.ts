@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
@@ -9,12 +9,15 @@ import {
   outingCreateResponseSchema,
   outingDeleteResponseSchema,
   outingExpectedAccountHeader,
+  outingInvitationExpiryResponseSchema,
+  outingInvitationStatusResponseSchema,
   outingListResponseSchema,
   outingResponseSchema,
   outingShareCreateResponseSchema,
   outingShareListResponseSchema,
   outingShareRevokeResponseSchema,
   publicOutingResponseSchema,
+  publicOutingInvitationResponseSchema,
   type AdminCatalogItem,
   type CatalogWrite,
   type Outing,
@@ -48,12 +51,18 @@ test(
     t.after(() => database.close());
     const pool = database.pool;
     await migrate(pool);
+    const invitationKey = randomBytes(32);
+    const logEntries: string[] = [];
     const server = createApp(
-      () => {},
+      (...args) => {
+        logEntries.push(JSON.stringify(args));
+      },
       async () => {
         await pool.query('SELECT 1');
       },
       pool,
+      false,
+      invitationKey,
     ).listen(0, '127.0.0.1');
     await once(server, 'listening');
     t.after(
@@ -104,6 +113,18 @@ test(
         status: response.status,
         body: (await response.json()) as unknown,
         cookie: response.headers.get('set-cookie')?.split(';')[0] ?? '',
+        requestId: response.headers.get('x-request-id'),
+        cacheControl: response.headers.get('cache-control'),
+      };
+    }
+    async function openInvitation(token: string): Promise<HttpResult> {
+      const response = await fetch(base + '/shared/outings/invitation', {
+        headers: { Authorization: 'Bearer ' + token },
+      });
+      return {
+        status: response.status,
+        body: await response.json(),
+        cookie: '',
         requestId: response.headers.get('x-request-id'),
         cacheControl: response.headers.get('cache-control'),
       };
@@ -536,6 +557,17 @@ test(
           ],
           [`/outings/${outing.id}`, 'DELETE', { version: outing.version }],
           [`/outings/${outing.id}/share-links`, 'GET'],
+          [`/outings/${outing.id}/invitation`, 'GET'],
+          [
+            `/outings/${outing.id}/invitation`,
+            'PUT',
+            { version: outing.version },
+          ],
+          [
+            `/outings/${outing.id}/invitation/${link.share.id}`,
+            'PATCH',
+            { expiresAt: new Date(Date.now() + 60000).toISOString() },
+          ],
           [
             `/outings/${outing.id}/share-links`,
             'POST',
@@ -1043,10 +1075,203 @@ test(
     );
 
     await t.test(
+      'Live invitations require opt-in, reuse one grant and only expose the latest committed public projection',
+      async () => {
+        const outing = (await create(write([1, 0]))).outing;
+        const snapshot = await share(outing);
+        const path = `/outings/${outing.id}/invitation`;
+        const status = async () =>
+          outingInvitationStatusResponseSchema.parse(
+            (await request(path, 'GET', undefined, owner)).body,
+          ).data.activeShare;
+        assert.equal(await status(), null);
+        const ensure = (version: number) =>
+          request(path, 'PUT', { version }, owner);
+        const issued = await Promise.all(
+          Array.from({ length: 6 }, () => ensure(outing.version)),
+        );
+        const links = issued.map((result) => {
+          assert.equal(result.status, 200);
+          assert.equal(result.cacheControl, 'no-store');
+          return outingShareCreateResponseSchema.parse(result.body).data;
+        });
+        const link = links[0]!;
+        assert(
+          links.every((otherLink) => otherLink.sharePath === link.sharePath),
+        );
+        assert.equal((await status())?.id, link.share.id);
+        assert(
+          Math.abs(
+            Date.parse(link.share.expiresAt) - Date.now() - 7 * 86400000,
+          ) < 10000,
+        );
+        const stored = (
+          await pool.query(
+            "SELECT token_hash,public_projection,to_jsonb(s)::text encoded FROM share_link s WHERE outing_id=$1 AND mode='live'",
+            [outing.id],
+          )
+        ).rows;
+        assert.equal(stored.length, 1);
+        assert.equal(
+          stored[0].token_hash,
+          createHash('sha256').update(link.token).digest('hex'),
+        );
+        assert.equal(stored[0].public_projection, null);
+        assert(!stored[0].encoded.includes(link.token));
+        const reader = () => openInvitation(link.token);
+        assert.equal(link.sharePath, '/chia-se/loi-moi#' + link.token);
+        const publicView = async () =>
+          publicOutingInvitationResponseSchema.parse((await reader()).body)
+            .data;
+        const first = await publicView();
+        assert.equal(first.mode, 'live');
+        assert.equal(first.updatedAt, outing.updatedAt);
+        const next = {
+          ...write([0, 2]),
+          title: 'Kế hoạch đã lưu',
+          proposedTime: null,
+        };
+        expectError(
+          await request(
+            `/outings/${outing.id}`,
+            'PUT',
+            { version: outing.version + 1, outing: next },
+            owner,
+          ),
+          409,
+        );
+        assert.deepEqual(await publicView(), first);
+        const edited = await update(outing, next);
+        const live = await publicView();
+        assert.equal(live.title, edited.title);
+        assert.equal(live.updatedAt, edited.updatedAt);
+        assert.equal(live.proposedTime, null);
+        assert.deepEqual(
+          live.items.map((i) => i.catalog?.id),
+          next.items.map((i) => i.catalogItemId),
+        );
+        for (const value of [
+          ownerId,
+          'PRIVATE',
+          'outing-owner@example.test',
+          'catalogItemId',
+          'token_hash',
+          'creationHash',
+        ])
+          assert(!JSON.stringify(live).includes(value));
+        const legacy = publicOutingInvitationResponseSchema.parse(
+          (await openInvitation(snapshot.token)).body,
+        ).data;
+        assert.equal(legacy.title, outing.title);
+        assert.equal(legacy.mode, 'snapshot');
+        assert.equal(legacy.updatedAt, snapshot.share.createdAt);
+        expectError(await ensure(outing.version), 409, 'CONFLICT');
+        assert.equal(
+          outingShareCreateResponseSchema.parse(
+            (await ensure(edited.version)).body,
+          ).data.token,
+          link.token,
+        );
+        const expiresAt = new Date(Date.now() + 600000).toISOString();
+        const patch = (id: string, date = expiresAt) =>
+          request(path + '/' + id, 'PATCH', { expiresAt: date }, owner);
+        assert.equal(
+          outingInvitationExpiryResponseSchema.parse(
+            (await patch(link.share.id)).body,
+          ).data.expiresAt,
+          expiresAt,
+        );
+        assert.equal((await publicView()).expiresAt, expiresAt);
+        expectError(await patch(snapshot.share.id), 404);
+        expectError(await patch(link.share.id, '2020-01-01T00:00:00Z'), 400);
+        const revoke = (id: string) =>
+          request(
+            `/outings/${outing.id}/share-links/${id}`,
+            'DELETE',
+            {},
+            owner,
+          );
+        assert.equal((await revoke(link.share.id)).status, 200);
+        assert.equal(await status(), null);
+        const dead = await reader();
+        expectError(dead, 404);
+        assert.equal(dead.cacheControl, 'no-store');
+        const replacement = outingShareCreateResponseSchema.parse(
+          (await ensure(edited.version)).body,
+        ).data;
+        assert.notEqual(replacement.token, link.token);
+        expectError(await patch(link.share.id), 404);
+        assert.equal((await revoke(link.share.id)).status, 200);
+        expectError(await reader(), 404);
+        assert.equal(
+          (await request('/shared/outings/' + replacement.token)).status,
+          200,
+        );
+        await pool.query(
+          "UPDATE share_link SET created_at=now()-interval '2 days',expires_at=now()-interval '1 minute' WHERE id=$1",
+          [replacement.share.id],
+        );
+        expectError(await patch(replacement.share.id), 404);
+        assert.equal(await status(), null);
+        const newest = outingShareCreateResponseSchema.parse(
+          (await ensure(edited.version)).body,
+        ).data;
+        assert.notEqual(newest.token, replacement.token);
+        expectError(await request('/shared/outings/' + replacement.token), 404);
+        const draft = await update(edited, write([], 'draft'));
+        expectError(await request('/shared/outings/' + newest.token), 404);
+        expectError(await ensure(draft.version), 409, 'OUTING_INCOMPLETE');
+        const ready = await update(draft, write());
+        assert.equal(await status(), null);
+        expectError(await request('/shared/outings/' + newest.token), 404);
+        const last = outingShareCreateResponseSchema.parse(
+          (
+            await request(
+              path,
+              'PUT',
+              { version: ready.version, expiresAt },
+              owner,
+            )
+          ).body,
+        ).data;
+        assert.equal(last.share.expiresAt, expiresAt);
+        assert.equal(
+          (
+            await request(
+              `/outings/${outing.id}`,
+              'DELETE',
+              { version: ready.version },
+              owner,
+            )
+          ).status,
+          200,
+        );
+        for (const token of [last.token, snapshot.token])
+          expectError(await openInvitation(token), 404);
+        assert(
+          !logEntries.some(
+            (entry) =>
+              entry.includes(link.token) || entry.includes('/chia-se/keo/'),
+          ),
+        );
+      },
+    );
+
+    await t.test(
       'Withdrawn or revised Discovery content cannot leak through new or existing shares',
       async () => {
         let outing = (await create(write([3]))).outing;
         const link = await share(outing);
+        const invite = outingShareCreateResponseSchema.parse(
+          (
+            await request(
+              `/outings/${outing.id}/invitation`,
+              'PUT',
+              { version: outing.version },
+              owner,
+            )
+          ).body,
+        ).data;
         let withdrawn = await catalogAction(catalog[3]!, 'unpublish');
         const unavailable = await detail(outing.id);
         assert.equal(unavailable.items[0]!.availability, 'unavailable');
@@ -1056,6 +1281,28 @@ test(
         ).data;
         assert.equal(publicView.items[0]!.availability, 'unavailable');
         assert.equal(publicView.items[0]!.catalog, null);
+        const live = publicOutingInvitationResponseSchema.parse(
+          (await openInvitation(invite.token)).body,
+        ).data;
+        assert.deepEqual(live.items, [
+          { position: 1, availability: 'unavailable', catalog: null },
+        ]);
+        await request(
+          `/outings/${outing.id}/share-links/${invite.share.id}`,
+          'DELETE',
+          {},
+          owner,
+        );
+        expectError(
+          await request(
+            `/outings/${outing.id}/invitation`,
+            'PUT',
+            { version: outing.version },
+            owner,
+          ),
+          409,
+          'CATALOG_UNAVAILABLE',
+        );
         expectError(
           await request(
             '/outings',
@@ -1139,6 +1386,12 @@ test(
         const outing = (await create(write([0, 1]))).outing;
         const link = await share(outing);
         const before = await detail(outing.id);
+        const second = (await create()).outing;
+        const invitePath = `/outings/${second.id}/invitation`;
+        const live = outingShareCreateResponseSchema.parse(
+          (await request(invitePath, 'PUT', { version: second.version }, owner))
+            .body,
+        ).data;
         const countsBefore = (
           await pool.query(
             'SELECT (SELECT count(*)::int FROM outing) AS outings,(SELECT count(*)::int FROM outing_item) AS items,(SELECT count(*)::int FROM share_link) AS shares',
@@ -1151,6 +1404,38 @@ test(
           'CREATE TRIGGER test_outing_audit_failure BEFORE INSERT ON outing_audit FOR EACH ROW EXECUTE FUNCTION test_outing_audit_failure()',
         );
         try {
+          expectError(
+            await request(
+              `/outings/${outing.id}/invitation`,
+              'PUT',
+              { version: outing.version },
+              owner,
+            ),
+            500,
+          );
+          expectError(
+            await request(
+              invitePath + '/' + live.share.id,
+              'PATCH',
+              { expiresAt: new Date(Date.now() + 300000).toISOString() },
+              owner,
+            ),
+            500,
+          );
+          expectError(
+            await request(
+              `/outings/${second.id}`,
+              'PUT',
+              { version: second.version, outing: write([], 'draft') },
+              owner,
+            ),
+            500,
+          );
+          const stillActive = publicOutingInvitationResponseSchema.parse(
+            (await openInvitation(live.token)).body,
+          ).data;
+          assert.equal(stillActive.expiresAt, live.share.expiresAt);
+          assert.equal(stillActive.title, second.title);
           expectError(
             await request(
               '/outings',

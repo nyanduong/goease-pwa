@@ -1,8 +1,4 @@
-import type {
-  OutingWrite,
-  OutingCatalog,
-  OutingShare,
-} from '@goease/contracts';
+import type { OutingWrite, OutingCatalog } from '@goease/contracts';
 
 export type OutingRecord = OutingWrite & {
   id: string;
@@ -20,6 +16,24 @@ export type ShareSnapshot = {
   timeZone: 'Asia/Ho_Chi_Minh';
   items: { position: number; catalogVersion: number; catalog: OutingCatalog }[];
 };
-export type ShareRecord = OutingShare & { snapshot: ShareSnapshot };
+export type PublicShareRecord = {
+  createdAt: string;
+  expiresAt: string;
+} & (
+  | { mode: 'snapshot'; snapshot: ShareSnapshot }
+  | {
+      mode: 'live';
+      selection: string[];
+      title: string;
+      proposedTime: string | null;
+      updatedAt: string;
+      version: number;
+    }
+);
 export type OutingAuditAction =
-  'created' | 'updated' | 'deleted' | 'share_created' | 'share_revoked';
+  | 'created'
+  | 'updated'
+  | 'deleted'
+  | 'share_created'
+  | 'share_revoked'
+  | 'share_expiry_updated';
