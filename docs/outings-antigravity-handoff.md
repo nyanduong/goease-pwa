@@ -20,7 +20,7 @@ Backend M2.01 đã được Codex kiểm chứng và push lên origin/nyan trư�
 | API | Payload / chú ý |
 | --- | --- |
 | GET `/api/v1/outings?page=1&pageSize=12` | `{items,total,page,pageSize,hasNextPage}`, optional `status=draft/ready`. |
-| POST `/api/v1/outings` | `{clientRequestId:uuid,outing:{title,proposedTime,status,items:[{catalogItemId,note}]}}`. Response 201/200 `data:{outing,replayed}`. |
+| POST `/api/v1/outings` | Header `X-GoEase-Expected-Account-Id` là UUID tài khoản gắn với nháp/receipt; body `{clientRequestId:uuid,outing:{title,proposedTime,status,items:[{catalogItemId,note}]}}`. Response 201/200 `data:{outing,replayed}`. |
 | GET/PUT `/api/v1/outings/:id` | PUT `{version,outing}` thay toàn bộ. GET/PUT trả Outing gồm version, items có position, availability và catalog card. |
 | DELETE `/api/v1/outings/:id` | JSON `{version}`, trả `{deleted:true}`. |
 | GET `/api/v1/outings/:id/share-links` | Metadata có phân trang; không có token/URL cũ. |
@@ -30,7 +30,7 @@ Backend M2.01 đã được Codex kiểm chứng và push lên origin/nyan trư�
 
 Tên 1–120 ký tự; note null hoặc tối đa 500; proposedTime null hoặc ISO có offset. UI nhập/hiển thị giờ Việt Nam; không dựa vào timezone máy nếu khác Asia/Ho_Chi_Minh. Draft cho phép 0–5; ready cần 1–5. Khi lưu kèo có lựa chọn để dùng/chia sẻ, gửi ready; bản rỗng gửi draft. Không thêm editor trạng thái phức tạp. Card catalog null/unavailable phải có placeholder trung thực, cho xóa lựa chọn; không dùng ảnh/tên cũ đã bị rút để giả là vẫn public. Chi tiết item xem lại qua Discovery.
 
-Create retry phải giữ **cùng clientRequestId và payload đã gửi**, kể cả timeout hoặc login giữa chừng. Server trả kèo hiện tại khi replay, không ghi đè. Nếu đã sửa nháp sau lần gửi chưa rõ kết quả, phải đối chiếu lần lưu đó trước khi tạo key mới. 409 CONFLICT khi PUT: giữ local edits, tải bản server để người dùng đối chiếu; không retry ghi mù. 410 OUTING_REMOVED: không tự tái tạo kèo đã xóa. Mọi lỗi giữ nháp và chỉ báo thành công khi có response hợp lệ.
+Create retry phải giữ **cùng clientRequestId và payload đã gửi**, kể cả timeout hoặc login giữa chừng. Giữ expected account theo scope gốc của nháp/receipt; 409 `ACCOUNT_CONTEXT_CHANGED` phải giữ nháp và kiểm tra lại phiên, không tự chuyển payload sang account mới. Server trả kèo hiện tại khi replay, không ghi đè. Nếu đã sửa nháp sau lần gửi chưa rõ kết quả, phải đối chiếu lần lưu đó trước khi tạo key mới. 409 CONFLICT khi PUT: giữ local edits, tải bản server để người dùng đối chiếu; không retry ghi mù. 410 OUTING_REMOVED: không tự tái tạo kèo đã xóa. Mọi lỗi giữ nháp và chỉ báo thành công khi có response hợp lệ.
 
 Link share là bản chụp tên/thời gian/thứ tự ở lúc chia sẻ; sửa kèo không tự sửa link cũ. Giải thích bằng ngôn ngữ người dùng, cho tạo link mới và thu hồi link cũ. `expiresAt` **phải được người dùng chọn trong tương lai**, không tự đặt preset/TTL mặc định hoặc vô hạn; chính sách release chi tiết vẫn PENDING.
 

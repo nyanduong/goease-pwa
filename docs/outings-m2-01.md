@@ -107,7 +107,7 @@ Giữ PostgreSQL/PostGIS local và cấu hình đã có. Chạy migration bằng
 
 Integration tests dùng `GOEASE_TEST_DATABASE_URL` local `_test`, mỗi suite có schema ngẫu nhiên riêng và chỉ dọn tài nguyên suite tạo. Fixture chỉ ở DB test, nhãn TEST FIXTURE và account example.test. Test không cần owner kiểm tra Postman/DBeaver. Frontend được nghiệm thu riêng theo [handoff](outings-antigravity-handoff.md).
 
-Kết quả thực tế ngày 30/11/2026:
+Kết quả backend trước khi bàn giao frontend (30/11/2026):
 
 | Kiểm tra | Kết quả |
 | --- | --- |
@@ -125,4 +125,54 @@ Kết quả thực tế ngày 30/11/2026:
 | Hai review độc lập | Không còn blocker xác nhận; đã sửa normalized-date vượt năm 9999/năm0 và bổ sung error codes kế thừa. Reviewer/test agent kiểm chứng schema, ownership/privacy và retry/concurrency riêng. |
 | `git diff --check` | PASS trước commit. |
 
-Runtime/CLI và phép so sánh dữ liệu được điều phối bằng scripts local gitignored, không commit credentials. HTTP logs không ghi URL/body/token. Postman CLI chưa bind/sign-in; không cần workspace hoặc mock provider để chứng minh các tests HTTP/PG trong repo. Chưa triển khai/kiểm chứng frontend Outings, Google live, iOS/PWA/offline hoặc policy release Q10/TTL; chúng không được suy ra hoàn thành từ kết quả backend.
+Runtime/CLI và phép so sánh dữ liệu được điều phối bằng scripts local gitignored, không commit credentials. HTTP logs không ghi URL/body/token. Postman CLI chưa bind/sign-in; không cần workspace hoặc mock provider để chứng minh các tests HTTP/PG trong repo. Tại checkpoint backend này, frontend Outings chưa triển khai/kiểm chứng; kết quả frontend được cập nhật riêng bên dưới. Google live, iOS/PWA/offline và policy release Q10/TTL không được suy ra hoàn thành từ kết quả backend.
+
+### Kiểm chứng guard ngữ cảnh tài khoản — 30/11/2026
+
+Sau khi bổ sung header tạo kèo, `node .local/run-test-env.mjs test` đã chạy contracts build và toàn bộ backend suite với PostgreSQL/PostGIS/Mailpit local: **49/49 PASS, 0 fail, 0 skip**. Helper yêu cầu database local có hậu tố `_test`; mỗi suite dùng schema riêng và chỉ dọn tài nguyên do suite tạo.
+
+Test mới xác nhận header UUID viết hoa được chuẩn hóa để tạo201/replay200; mismatch bị từ chối trước tạo mới lẫn replay; thiếu/rỗng/sai UUID trả400; Guest401/Admin403/Origin403 vẫn được kiểm tra trước header. Các lần bị từ chối không thay đổi số kèo, items hoặc audit. Những kiểm tra ownership, concurrent create/update, receipt/hash, public privacy, expiry/revoke, rollback và migration cũ vẫn PASS. Kết quả này là verification backend, không thay thế nghiệm thu frontend hoặc chính sách release còn PENDING.
+
+## Frontend và vòng sửa lỗi — 30/11/2026
+
+Antigravity 2.0 đã triển khai frontend M2.01 và sửa các lỗi được giao; Codex review mã nguồn và kiểm thử lại độc lập. Tại thời điểm bàn giao ngày 30/11/2026, frontend đã được kiểm chứng local và chờ nghiệm thu. HEAD khi đó là `78b7a1c5b9a2e0aee3c0becf3bd91fd2cef6d314` trên `nyan`.
+
+- Nháp Guest và nháp theo tài khoản có scope riêng, giữ receipt/payload khi timeout hoặc hết phiên; khi có cả hai nháp, người dùng chọn nháp cần dùng. Phản hồi auth/create về muộn không phục hồi tài khoản cũ hoặc điều hướng tài khoản mới sang kèo cũ. Guard backend đối chiếu expected account trong chính POST tạo kèo.
+- Editor giữ title/time/order/note và base version qua navigation/refresh; thêm từ Discovery, map, category hoặc reset filter vẫn quay lại đúng kèo đã lưu. Lỗi quota giữ bản mới trong memory và thông báo đúng khả năng lưu, không đọc đè bằng bản disk cũ.
+- Receipt so sánh thời gian đã chuẩn hóa, không tạo key mới chỉ vì UTC và `+07:00` khác biểu diễn. Catalog được kiểm tra lại; 404 là không còn công khai, 503/mất mạng là chưa kiểm tra được. Retry catalog chỉ cập nhật thông tin item, giữ mọi chỉnh sửa mới trong lúc chờ.
+- Khi POST chia sẻ mất hoặc sai response, client khóa tạo lặp và đối chiếu metadata trang 1; chỉ xác nhận sau khi response hiện hành đã áp dụng. Link mới chỉ nằm trong memory. Public page không chứa ghi chú riêng hoặc thông tin tài khoản; có expiry/revoke và chính sách referrer/robots.
+- Login/đăng ký giữ return-to nội bộ an toàn. Mobile 390px đặt tên/nội dung lựa chọn trên hàng đủ rộng; giữ thao tác sắp xếp/xóa và navigation dùng được.
+
+### Kiểm tra thực tế sau bản sửa cuối
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| `npm run typecheck`, `npm run lint`, `npm run build` | PASS. Backend xóa `dist` trước build; không đổi dependencies/lockfile/compiler. Vite còn cảnh báo chunk lớn: JS 967.64 kB minified, gzip 262.32 kB; chưa phải kết quả đo hiệu năng release. |
+| Backend PostgreSQL/PostGIS/Mailpit | **49/49 PASS, 0 skip**, gồm guard expected account và các regression nêu trên. |
+| `npm run test:e2e` | **14/14 PASS**: 9 regression Outings, 2 Discovery và 3 shell/loading/error/navigation. |
+| `node .local/run-test-env.mjs run test:e2e:identity` | **3/3 PASS** với PostgreSQL/SMTP thật, desktop và mobile. |
+| `node .local/run-test-env.mjs run test:e2e:discovery` | **5/5 PASS** với PostgreSQL thật, Admin lifecycle/role guard và Discovery desktop/mobile. |
+| Kiểm thử độc lập client với API giả lập | **19/19 PASS**: conflict/base version, catalog, nháp/role/account scope, quota, đúng kèo đích, list race, preflight/POST/JSON response về muộn, retry giữ title/note mới. Không ghi database ứng dụng. |
+| Kiểm thử độc lập lỗi chia sẻ | **4/4 PASS**: mất response và GET lỗi, response201 sai contract, đối chiếu từ trang2 về trang1, response cũ không mở khóa POST mới. |
+| Browser Outings với PostgreSQL thật | **16/16 checkpoint PASS** ở 1440px/390px: Guest tạo3/reorder/ghi chú/thời gian → refresh/navigation → login cùng account → lưu/xem lại/sửa → thêm lựa chọn thứ4 vào đúng kèo → public snapshot/privacy → revoke → expiry → xóa kèo. Browser timezone America/New_York vẫn nhập/hiển thị đúng giờ Việt Nam. |
+| Visual và cleanup | Đã xem ảnh desktop/mobile; tên lựa chọn đọc được, không tràn ngang; 0 page errors. Schema test riêng đã được xác nhận không còn và các process/port test 3014/5194 đã dừng. |
+| Localhost sau kiểm thử | `npm run dev` chạy web5181/API3000; `/di-choi`, health và database readiness đều200; Outings private khi chưa login401, public token sai404. Không ghi dữ liệu kiểm thử vào database ứng dụng. |
+| Git | `git diff --check` PASS; nhánh `nyan`, HEAD không đổi; không commit/push. |
+
+Bằng chứng local được giữ trong `test-results/` (gitignored):
+
+- `m2-extra-correctness/2026-11-29T22-21-25-165Z/report.json`: 19 case, ảnh và DOM từng case.
+- `m2-share-repaired/2026-11-29T22-21-27.708Z/report.json`: 4 case chia sẻ cùng ảnh/state.
+- `m2-01-standard/2026-11-29T22-21-30-777Z/report.json`: 16 checkpoint, 12 ảnh, visual review và bằng chứng cleanup.
+
+Các artifact lỗi trước sửa và lượt inconclusive được giữ để truy vết, không tính là PASS. Sau sửa, race đổi tài khoản được kiểm tra bằng browser với mạng giả lập và integration test guard với PostgreSQL; không chạy lại đúng kịch bản delayed-cookie browser trên PostgreSQL. Bộ browser PostgreSQL ở bảng trên kiểm tra luồng cùng tài khoản. Không dùng các kết quả này để đóng Google live, iOS/PWA/offline, Q10 hoặc chính sách TTL release còn PENDING.
+
+Nghiệm thu chủ dự án tại `http://localhost:5181/di-choi`: tạo nháp từ Discovery, đổi thứ tự/ghi chú và refresh; đăng nhập rồi lưu/sửa/thêm điểm vào kèo đã lưu; tạo link với hạn tự chọn, xem ở cửa sổ ẩn danh rồi thu hồi; xem lại bố cục mobile. Không cần tạo fixture hoặc reset dữ liệu ứng dụng để nghiệm thu.
+
+## Checkpoint desktop-first ngày 01/12/2026
+
+Chủ dự án yêu cầu commit và push mã hiện tại theo từng phase lên `origin/nyan` sau vòng review. Backend đã ở `aa97732`. Bốn commit frontend lần lượt là `89d0955` (Tài khoản), `191b246` (Đi chơi), `9c4802a` (Khám phá và tích hợp Đi chơi) và `703c3d9` (menu Admin và regression UX).
+
+Edge ở 1440×900 và 1920×1080 đã chạy luồng Khám phá → tìm địa điểm → tạo nháp → đăng nhập → lưu, mở lại và sửa kèo → chia sẻ. Phiên khách đọc được kèo, ghi chú riêng và email vẫn riêng tư. Link đã thu hồi trả 404. Các thao tác ghi dùng PostgreSQL trong schema test riêng. Bộ regression frontend đạt 15/15 và Discovery/Admin đạt 5/5. Suite Identity đạt 1/3 vì hai ca vẫn tìm trường sở thích khi đang ở tab Hồ sơ. Vite còn cảnh báo kích thước bundle.
+
+Bốn lỗi còn mở khi nghiệm thu là mất ô sao chép URL sau khi đóng rồi mở phần Chia sẻ, lưu Sở thích ghi cả tên đang sửa ở tab Hồ sơ, nút ẩn thông tin nháp vẫn để hai trường hiển thị sau khi đổi tên, và focus bàn phím thoát khỏi bảng lọc tìm kiếm trên mobile. Ảnh và kết quả kiểm thử local nằm trong `test-results/desktop-acceptance-20261201-103245/`.

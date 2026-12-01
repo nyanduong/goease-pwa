@@ -94,3 +94,15 @@ M1 đóng chức năng tại `f5300d1dc40a8ce9485bf8b847a04b874da41229`; local v
 Lựa chọn kỹ thuật M2.01 trong phạm vi đã giao: draft lưu backend 0–5, ready/share 1–5 theo ERD; nháp Guest chỉ client; PUT thay toàn bộ có version; UUID creation key theo owner chống lưu trùng; link snapshot allowlist, token random chỉ lưu hash, kiểm tra lại publication/catalog version khi đọc. Xóa khỏi danh sách dùng soft delete và thu hồi links, giữ receipt chống retry dựng lại kèo; chưa quyết định retention/purge theo Q10. Audit module có actor/time/reason/request ID.
 
 Hạn link chi tiết ở ERD vẫn PENDING: implementation chỉ cung cấp cơ chế `expiresAt` tương lai do người tạo chọn rõ ràng và revoke, không tự chọn TTL/preset/mặc định vô hạn hoặc giới hạn nghiệp vụ. Public projection cho phép tên/thời gian/thứ tự và card catalog; private notes, owner PII và audit không được chia sẻ. Đây là cách thực thi OUT-02/AT-05 và yêu cầu hiện tại, không đóng các chính sách privacy/release còn mở. [Contract và giới hạn](outings-m2-01.md).
+
+## M2.01 — Bảo vệ ngữ cảnh tài khoản khi tạo kèo — 30/11/2026
+
+Nguồn phê duyệt: yêu cầu hiện tại của chủ dự án cho Antigravity 2.0 sửa các lỗi frontend M2.01 rồi Codex kiểm chứng độc lập, trong phạm vi sửa lỗi chức năng/bảo mật/mất dữ liệu đã giao. Kiểm tra browser với PostgreSQL trong schema test riêng xác nhận response `/auth/me` của tài khoản A có thể đến sau khi cookie đã đổi sang B; POST tiếp theo đã lưu nháp A vào tài khoản B. Đây là lỗi bảo vệ nháp riêng, không phải thay đổi nghiệp vụ hoặc phạm vi OUT-01–04.
+
+Sửa kỹ thuật: riêng POST tạo kèo yêu cầu `X-GoEase-Expected-Account-Id` là UUID tài khoản đã gắn với nháp/pending receipt. Sau auth/Traveler/Origin checks, server so với session trước lookup receipt và mutation; thiếu/sai định dạng trả 400 `INVALID_INPUT`, không khớp trả 409 `ACCOUNT_CONTEXT_CHANGED`. Owner luôn từ session; header không cấp quyền hoặc chọn owner. Client giữ nháp và expected account trong scope gốc, không tự chuyển payload cũ sang tài khoản mới khi retry. Không đổi migration, creation hash, ownership, TTL hoặc các mục PENDING.
+
+Hợp đồng tạo kèo nội bộ M2.01 được cập nhật đồng bộ backend/client/tests; consumer cũ thiếu header nhận 400 và phải bổ sung ngữ cảnh tài khoản. Lượt sửa này không bao gồm commit/push; nghiệm thu frontend và các điều kiện Git đã thống nhất vẫn áp dụng. Guard đã qua suite PostgreSQL riêng cùng toàn bộ backend regression: 49/49 PASS, 0 skip ngày 30/11/2026. [API, lỗi và verification](outings-m2-01.md).
+
+## Checkpoint frontend trước khi hoàn tất nghiệm thu desktop — 01/12/2026
+
+Sau khi nhận kết quả review và kiểm thử desktop, chủ dự án yêu cầu trong chat “commit & push code hiện tại lên nyan theo từng phase đi đã”. Yêu cầu áp dụng cho checkpoint đang review. Nghiệm thu giao diện và các lỗi còn mở được theo dõi ở [M2.01 Outings](outings-m2-01.md).
