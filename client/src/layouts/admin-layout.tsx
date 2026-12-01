@@ -50,13 +50,16 @@ function getAdminRouteMeta(pathname: string): {
 export function AdminLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { status, account, logout } = useAuthSession();
+  const { status, account, logout, verifyCurrentAccount } = useAuthSession();
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
   const previousPath = useRef(pathname);
+  const wasDrawerOpen = useRef(false);
 
   const meta = getAdminRouteMeta(pathname);
 
@@ -70,10 +73,85 @@ export function AdminLayout() {
     }
   }, [pathname, meta.title]);
 
+  useEffect(() => {
+    if (!drawerOpen) {
+      if (wasDrawerOpen.current) {
+        wasDrawerOpen.current = false;
+        menuTriggerRef.current?.focus();
+      }
+      return;
+    }
+
+    wasDrawerOpen.current = true;
+    const drawerNode = drawerRef.current;
+    const focusables = drawerNode?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    focusables?.[0]?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setDrawerOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab' || !drawerNode) return;
+      const nodes = Array.from(
+        drawerNode.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (nodes.length === 0) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+
+      if (event.shiftKey) {
+        if (!active || !drawerNode.contains(active) || active === first) {
+          event.preventDefault();
+          last?.focus();
+        }
+      } else if (!active || !drawerNode.contains(active) || active === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [drawerOpen]);
+
   if (status === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas px-4 text-sm font-medium text-ink-secondary">
         Đang xác thực quyền quản trị…
+      </div>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-canvas p-4">
+        <div className="grid max-w-md gap-4 rounded-card border border-divider bg-surface p-6 text-center shadow-card">
+          <h1 className="text-section text-ink">
+            Không thể xác thực phiên làm việc
+          </h1>
+          <p className="text-sm text-ink-secondary">
+            Kết nối máy chủ tạm thời gián đoạn. Vui lòng thử lại.
+          </p>
+          <div className="flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => void verifyCurrentAccount()}
+              className="action-button"
+            >
+              Thử lại
+            </button>
+            <Link to="/" className="return-link">
+              Về trang chủ
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
@@ -286,7 +364,7 @@ export function AdminLayout() {
             className="fixed inset-0 bg-hero-media/60"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="relative z-50 w-72 max-w-[85vw]">
+          <div className="relative z-50 w-72 max-w-[85vw]" ref={drawerRef}>
             {sidebarContent(true)}
           </div>
         </div>
@@ -298,9 +376,11 @@ export function AdminLayout() {
           <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
+                ref={menuTriggerRef}
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Mở menu quản trị"
+                aria-expanded={drawerOpen}
                 className="grid size-10 shrink-0 place-items-center rounded-icon-tile border border-divider bg-surface text-ink hover:bg-canvas lg:hidden"
               >
                 <ListIcon size={20} aria-hidden="true" />
