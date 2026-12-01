@@ -2,6 +2,8 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 import {
   outingCreateResponseSchema,
   outingDeleteResponseSchema,
+  outingExpectedAccountHeader,
+  outingExpectedAccountIdSchema,
   outingListResponseSchema,
   outingResponseSchema,
   outingShareCreateResponseSchema,
@@ -33,6 +35,23 @@ export function outingsController(service: ReturnType<typeof outingsService>) {
     );
   };
   const create: RequestHandler = async (request, response) => {
+    const expectedAccount = outingExpectedAccountIdSchema.safeParse(
+      request.get(outingExpectedAccountHeader),
+    );
+    if (!expectedAccount.success)
+      throw new OutingError(
+        400,
+        'INVALID_INPUT',
+        'Thông tin xác nhận tài khoản không hợp lệ. Hãy kiểm tra lại phiên đăng nhập.',
+      );
+    // The header binds this draft's account context; ownership still comes only
+    // from the authenticated session, including when replaying a creation key.
+    if (expectedAccount.data !== response.locals.account.id)
+      throw new OutingError(
+        409,
+        'ACCOUNT_CONTEXT_CHANGED',
+        'Phiên đăng nhập đã thay đổi. Hãy kiểm tra tài khoản trước khi lưu kèo.',
+      );
     const data = await service.create(request.body, {
       id: response.locals.account.id,
       requestId: response.locals.requestId,

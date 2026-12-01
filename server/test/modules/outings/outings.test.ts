@@ -8,6 +8,7 @@ import {
   apiErrorSchema,
   outingCreateResponseSchema,
   outingDeleteResponseSchema,
+  outingExpectedAccountHeader,
   outingListResponseSchema,
   outingResponseSchema,
   outingShareCreateResponseSchema,
@@ -70,7 +71,22 @@ test(
       cookie = '',
       origin = 'http://localhost:5181',
       contentType = 'application/json',
+      expectedAccountId?: string | null,
     ): Promise<HttpResult> {
+      // Existing authenticated create callers use their fixture account. An
+      // explicit override tests mismatches; null deliberately omits the header.
+      const expectedAccount =
+        expectedAccountId === undefined &&
+        path === '/outings' &&
+        method === 'POST'
+          ? cookie === owner
+            ? ownerId
+            : cookie === other
+              ? otherId
+              : cookie === admin
+                ? adminId
+                : null
+          : expectedAccountId;
       const response = await fetch(base + path, {
         method,
         headers: {
@@ -78,6 +94,9 @@ test(
           Origin: origin,
           Cookie: cookie,
           'X-Request-Id': '11111111-1111-4111-8111-111111111111',
+          ...(expectedAccount == null
+            ? {}
+            : { [outingExpectedAccountHeader]: expectedAccount }),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
@@ -595,6 +614,103 @@ test(
           200,
         );
         assert.deepEqual(await detail(outing.id), outing);
+      },
+    );
+
+    await t.test(
+      'Create requires the expected account before writing or replaying a receipt',
+      async () => {
+        const payload = { clientRequestId: randomUUID(), outing: write() };
+        const matching = await request(
+          '/outings',
+          'POST',
+          payload,
+          owner,
+          undefined,
+          undefined,
+          ownerId.toUpperCase(),
+        );
+        assert.equal(matching.status, 201, JSON.stringify(matching.body));
+        const created = outingCreateResponseSchema.parse(matching.body).data;
+        assert.equal(created.replayed, false);
+        const replay = await request(
+          '/outings',
+          'POST',
+          payload,
+          owner,
+          undefined,
+          undefined,
+          ownerId,
+        );
+        assert.equal(replay.status, 200, JSON.stringify(replay.body));
+        assert.deepEqual(outingCreateResponseSchema.parse(replay.body).data, {
+          outing: created.outing,
+          replayed: true,
+        });
+
+        const counts = async () =>
+          (
+            await pool.query(
+              'SELECT (SELECT count(*)::int FROM outing) AS outings,(SELECT count(*)::int FROM outing_item) AS items,(SELECT count(*)::int FROM outing_audit) AS audits',
+            )
+          ).rows[0];
+        const beforeRejected = await counts();
+        for (const [cookie, expected] of [
+          [other, ownerId],
+          [owner, otherId],
+        ] as const) {
+          const error = expectError(
+            await request(
+              '/outings',
+              'POST',
+              payload,
+              cookie,
+              undefined,
+              undefined,
+              expected,
+            ),
+            409,
+            'ACCOUNT_CONTEXT_CHANGED',
+          );
+          assert(!error.message.includes(ownerId));
+          assert(!error.message.includes(otherId));
+        }
+        for (const expected of [null, '', 'not-a-uuid']) {
+          expectError(
+            await request(
+              '/outings',
+              'POST',
+              payload,
+              owner,
+              undefined,
+              undefined,
+              expected,
+            ),
+            400,
+            'INVALID_INPUT',
+          );
+        }
+        for (const [cookie, origin, status, code] of [
+          ['', 'http://localhost:5181', 401, 'UNAUTHENTICATED'],
+          [admin, 'http://localhost:5181', 403, 'FORBIDDEN'],
+          [owner, 'https://attacker.example', 403, 'INVALID_ORIGIN'],
+        ] as const) {
+          expectError(
+            await request(
+              '/outings',
+              'POST',
+              payload,
+              cookie,
+              origin,
+              undefined,
+              null,
+            ),
+            status,
+            code,
+          );
+        }
+        assert.deepEqual(await counts(), beforeRejected);
+        assert.deepEqual(await detail(created.outing.id), created.outing);
       },
     );
 

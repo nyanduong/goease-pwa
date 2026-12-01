@@ -10,6 +10,8 @@ const instant = z.iso
       .refine((value) => !value.startsWith('0000-')),
   );
 const uuid = z.uuid().transform((value) => value.toLowerCase());
+export const outingExpectedAccountHeader = 'X-GoEase-Expected-Account-Id';
+export const outingExpectedAccountIdSchema = uuid;
 const version = z.number().int().min(1).max(2147483647);
 export const outingStatusSchema = z.enum(['draft', 'ready']);
 export const outingChoiceSchema = z.strictObject({
@@ -166,6 +168,7 @@ export const outingErrorCodes = [
   'NOT_FOUND',
   'FORBIDDEN',
   'INVALID_ORIGIN',
+  'ACCOUNT_CONTEXT_CHANGED',
   'CONFLICT',
   'CATALOG_UNAVAILABLE',
   'OUTING_INCOMPLETE',

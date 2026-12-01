@@ -9,7 +9,7 @@ M1 đã đóng về phạm vi chức năng tại `f5300d1dc40a8ce9485bf8b847a04b
 | Phạm vi | Hành vi thực tế / yêu cầu tích hợp |
 | --- | --- |
 | Guest draft | Chỉ phía client, không có API lưu anonymous. Giữ tên, thời gian, thứ tự/ID lựa chọn và ghi chú qua navigation, refresh và login. Đọc local storage bằng validation; báo rõ nếu thiết bị không lưu được. Không lưu session token hoặc coi local storage là quyền truy cập server. |
-| Lưu tài khoản | Sau login Traveler, gửi POST bằng cookie session. Chỉ xóa/đánh dấu nháp đã đồng bộ sau response thành công. Lỗi mạng/401/409 phải giữ nháp. Không tự gán nháp tài khoản cũ cho tài khoản mới khi đổi account. |
+| Lưu tài khoản | Sau login Traveler, gửi POST bằng cookie session và header tài khoản đã gắn với nháp. Chỉ xóa/đánh dấu nháp đã đồng bộ sau response thành công. Lỗi mạng/401/409 phải giữ nháp. Không tự gán nháp tài khoản cũ cho tài khoản mới khi đổi account. |
 | Kèo | `draft` có 0–5 lựa chọn; `ready` có 1–5. Tên bắt buộc 1–120 ký tự sau trim; client có thể khởi tạo tên thân thiện. `status` là độ hoàn chỉnh khi lưu, không thêm quy trình duyệt. |
 | Lựa chọn | Place/experience/event công khai từ Discovery; UUID duy nhất trong kèo, thứ tự là vị trí trong mảng. Note tùy chọn (null hoặc tối đa 500 ký tự), luôn riêng tư. Không có giá/giờ/ảnh tự dựng. |
 | Thời gian | `proposedTime` null hoặc ISO có offset; chuẩn hóa UTC và trả `timeZone=Asia/Ho_Chi_Minh`. Cho phép xem/lưu lịch đã qua. Từ chối năm ngoài 0001–9999 sau chuẩn hóa để không lưu giá trị response không đọc được. Không suy diễn thời lượng, ETA hoặc reservation. |
@@ -22,10 +22,12 @@ Admin không được thao tác kèo riêng qua quyền Admin. Backend chỉ cho
 
 Nguồn duy nhất: `packages/contracts/src/outings.ts`, export từ `@goease/contracts`. Request dùng strict schemas, từ chối field ngoài contract. Response có schema/types cụ thể; envelope `{ok:true,data:...}`, lỗi `{ok:false,error:{code,message}}`. Mọi mutation dùng `Content-Type: application/json`, cookie `goease_session`, Origin khớp `GOEASE_WEB_ORIGIN`. Browser cùng origin qua Vite tự gửi Origin; không tự cấu hình header Origin trong JavaScript browser.
 
+Riêng `POST /api/v1/outings` bắt buộc header `X-GoEase-Expected-Account-Id` chứa UUID tài khoản đã gắn với nháp/receipt đang gửi. Contracts export `outingExpectedAccountHeader` và `outingExpectedAccountIdSchema`; UUID được chuẩn hóa lowercase. Sau authentication, Traveler và Origin checks, server đối chiếu header với account của session trong cùng request, trước cả lookup receipt hoặc ghi dữ liệu. Thiếu/header sai trả 400 `INVALID_INPUT`; khác tài khoản trả 409 `ACCOUNT_CONTEXT_CHANGED`, không tiết lộ ID và không ghi kèo/items/audit. Header chỉ xác nhận ngữ cảnh; owner vẫn lấy duy nhất từ session. Các endpoint khác không yêu cầu header này.
+
 | Method | Endpoint | Body / kết quả |
 | --- | --- | --- |
 | GET | `/api/v1/outings` | Query `page` (1–9999), `pageSize` (1–50, mặc định 12), `status=draft/ready` tùy chọn. Trả `{items,total,page,pageSize,hasNextPage}`; sort updatedAt DESC, id DESC. |
-| POST | `/api/v1/outings` | `{clientRequestId,outing:OutingWrite}` → 201 `{outing,replayed:false}` hoặc 200 `{outing,replayed:true}`. |
+| POST | `/api/v1/outings` | Header `X-GoEase-Expected-Account-Id` bắt buộc; `{clientRequestId,outing:OutingWrite}` → 201 `{outing,replayed:false}` hoặc 200 `{outing,replayed:true}`. |
 | GET | `/api/v1/outings/:id` | Kèo riêng với các card public hiện hành và trạng thái unavailable. |
 | PUT | `/api/v1/outings/:id` | `{version,outing:OutingWrite}`; thay toàn bộ dữ liệu/thứ tự trong transaction, trả Outing/version mới. |
 | DELETE | `/api/v1/outings/:id` | `{version}` → `{deleted:true}`. Retry sau xóa là idempotent; trước xóa vẫn kiểm tra version. |
@@ -53,6 +55,7 @@ UUID trong ví dụ là khóa thao tác minh họa, không dùng lại cho mọi
 ### Retry và concurrency
 
 - Client tạo `clientRequestId` UUID một lần cho một ý định tạo; giữ nguyên payload đã gửi và key qua timeout/login retry. UNIQUE `(owner_id,creation_key)` bảo vệ cạnh tranh. UUID được chuẩn hóa lowercase; thời gian/chuỗi được chuẩn hóa trước hash.
+- Client giữ expected account cùng scope của nháp/pending receipt. Khi session đổi, giữ nháp trong scope cũ và xác minh lại tài khoản; không thay header thành account mới để retry payload cũ. `/auth/me` riêng lẻ không thay thế guard trong POST vì cookie có thể đổi giữa hai request. Header không tham gia creation hash và không đổi quy tắc idempotency theo owner.
 - Cùng owner/key/nội dung trả kèo hiện tại, kể cả đã được sửa sau lần tạo; không ghi đè bản mới. Cùng key khác nội dung trả 409 `IDEMPOTENCY_CONFLICT`; kiểm tra danh sách/kèo đã lưu trước khi tạo key mới. Nếu kèo đã xóa, key cũ trả 410 `OUTING_REMOVED`.
 - PUT/DELETE dùng version server. Row lock và version check khiến một trong hai sửa cạnh tranh thành công; request cũ trả 409 `CONFLICT`. Giữ local edits, tải bản mới để đối chiếu; không tự retry ghi mù. Nếu PUT mất response, GET lại để xác định bản đã lưu.
 - Ghi kèo/items/audit và share/revoke/delete có transaction. Lỗi audit rollback cả thao tác; không báo thành công trước COMMIT.
@@ -79,6 +82,7 @@ API trả `Cache-Control:no-store`, `Referrer-Policy:no-referrer`, `X-Robots-Tag
 | 403 `FORBIDDEN`, `INVALID_ORIGIN` | Hiện không có quyền hoặc lỗi yêu cầu; không giả thành empty success. |
 | 404 `NOT_FOUND` | Kèo không truy cập được; với share dùng thông báo link không còn dùng được, không phân biệt lý do riêng tư. |
 | 409 `CONFLICT`, `IDEMPOTENCY_CONFLICT` | Giữ local edits và đối chiếu bản đã lưu. |
+| 409 `ACCOUNT_CONTEXT_CHANGED` | Session hiện tại khác tài khoản của nháp/receipt. Giữ nháp trong scope gốc, kiểm tra lại phiên đăng nhập; không tự retry sang tài khoản mới. |
 | 409 `CATALOG_UNAVAILABLE`, `OUTING_INCOMPLETE` | Chọn lại/hoàn chỉnh kèo trước khi thêm hoặc chia sẻ. |
 | 410 `OUTING_REMOVED` | Lần tạo cũ thuộc kèo đã xóa; không tự dựng lại bằng key mới. |
 | 413/415 | Payload/encoding không hợp lệ; giữ bản nháp, không retry nguyên yêu cầu vô hạn. |
