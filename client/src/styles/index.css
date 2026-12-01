@@ -273,7 +273,7 @@ body {
 }
 
 .shell-width {
-  @apply mx-auto w-full max-w-[390px] px-page-inset md:max-w-none md:px-8 lg:px-10 xl:px-12;
+  @apply mx-auto w-full max-w-[390px] px-page-inset md:max-w-[1360px] md:px-8 lg:px-10;
 }
 
 .traveler-header {
@@ -331,12 +331,8 @@ body {
 }
 
 .hero-art img {
-  @apply absolute top-0 left-1/2 h-full w-auto max-w-none -translate-x-1/2;
-  aspect-ratio: 358 / 125;
-}
-
-.hero-art span {
-  @apply absolute top-2.5 left-2.5 rounded-media-label bg-media-label px-2 py-0.5 text-supporting text-selection-soft;
+  @apply absolute inset-0 h-full w-full object-cover;
+  object-position: 74% center;
 }
 
 .hero-copy {
@@ -434,8 +430,14 @@ body {
     @apply order-last h-full;
   }
 
-  .hero-art img {
-    left: 34%;
+  .hero-art::after {
+    @apply pointer-events-none absolute inset-0;
+    content: '';
+    background: linear-gradient(
+      to right,
+      var(--color-hero-surface),
+      transparent 18%
+    );
   }
 
   .hero-copy {

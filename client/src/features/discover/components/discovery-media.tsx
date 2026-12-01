@@ -24,25 +24,25 @@ export function DiscoveryMedia({
   if (!hasWorkingImage) {
     return (
       <div
-        className={`relative flex flex-col items-center justify-center gap-1.5 overflow-hidden bg-featured-media text-ink-secondary ${aspectClass}`}
+        className={`relative flex flex-col items-center justify-center gap-1.5 overflow-hidden bg-gradient-to-br from-featured-media via-selection-soft to-switch-track text-ink-secondary ${aspectClass}`}
       >
-        {primary ? (
-          <ImageBrokenIcon
-            size={compact ? 20 : 28}
-            weight="duotone"
-            aria-hidden="true"
-            className="text-primary/60"
-          />
-        ) : (
-          <MapPinIcon
-            size={compact ? 20 : 28}
-            weight="duotone"
-            aria-hidden="true"
-            className="text-primary/60"
-          />
-        )}
+        <div className="grid size-10 place-items-center rounded-icon-tile bg-surface/80 text-primary shadow-xs">
+          {primary ? (
+            <ImageBrokenIcon
+              size={compact ? 18 : 22}
+              weight="duotone"
+              aria-hidden="true"
+            />
+          ) : (
+            <MapPinIcon
+              size={compact ? 18 : 22}
+              weight="duotone"
+              aria-hidden="true"
+            />
+          )}
+        </div>
         {!compact && (
-          <span className="px-3 text-center text-[11px] font-medium text-ink-secondary">
+          <span className="px-3 text-center text-[11px] font-medium text-ink-secondary/90">
             {primary
               ? 'Không tải được ảnh từ nguồn ngoài'
               : 'Chưa có ảnh đối chiếu'}

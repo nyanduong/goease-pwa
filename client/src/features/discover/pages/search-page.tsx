@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import {
   ArrowClockwiseIcon,
   CaretLeftIcon,
@@ -27,8 +27,11 @@ import {
 } from '../utils/query-params';
 
 export function SearchPage() {
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const metadata = useDiscoveryMetadata();
+  const targetOutingId = searchParams.get('targetOuting') ?? undefined;
+  const currentSearchUrl = `${location.pathname}${location.search}`;
 
   const filters = useMemo(
     () => parseSearchFilters(searchParams),
@@ -84,7 +87,9 @@ export function SearchPage() {
       next.to = '';
     }
     setBbox(undefined);
-    setSearchParams(toUrlSearchParams(next));
+    const nextParams = toUrlSearchParams(next);
+    if (targetOutingId) nextParams.set('targetOuting', targetOutingId);
+    setSearchParams(nextParams);
   }
 
   useEffect(() => {
@@ -257,6 +262,88 @@ export function SearchPage() {
     filters.latitude !== undefined ? 'gps' : '',
   ].filter(Boolean).length;
 
+  useEffect(() => {
+    if (!filtersOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') setFiltersOpen(false);
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [filtersOpen]);
+
+  const activeChips: Array<{ key: string; label: string; onClear: () => void }> =
+    [];
+  if (filters.q) {
+    activeChips.push({
+      key: 'q',
+      label: `Từ khóa: "${filters.q}"`,
+      onClear: () => updateFilters({ q: '' }),
+    });
+  }
+  if (filters.area) {
+    const areaLabel =
+      metadata.data?.areas.find((a) => a.code === filters.area)?.name ??
+      filters.area;
+    activeChips.push({
+      key: 'area',
+      label: `Khu vực: ${areaLabel}`,
+      onClear: () => updateFilters({ area: '' }),
+    });
+  }
+  if (filters.category) {
+    activeChips.push({
+      key: 'category',
+      label: `Danh mục: ${categoryNames.get(filters.category) ?? filters.category}`,
+      onClear: () => updateFilters({ category: '' }),
+    });
+  }
+  if (filters.audience) {
+    const audLabel =
+      metadata.data?.audiences.find((a) => a.code === filters.audience)?.name ??
+      filters.audience;
+    activeChips.push({
+      key: 'audience',
+      label: `Đi cùng: ${audLabel}`,
+      onClear: () => updateFilters({ audience: '' }),
+    });
+  }
+  if (filters.kind) {
+    const kindLabels: Record<string, string> = {
+      place: 'Địa điểm',
+      experience: 'Trải nghiệm',
+      event: 'Sự kiện',
+    };
+    activeChips.push({
+      key: 'kind',
+      label: `Loại: ${kindLabels[filters.kind] ?? filters.kind}`,
+      onClear: () => updateFilters({ kind: '' }),
+    });
+  }
+  if (filters.when !== 'any') {
+    const whenLabels: Record<string, string> = {
+      today: 'Hôm nay',
+      weekend: 'Cuối tuần',
+      custom: 'Tùy chọn ngày',
+    };
+    activeChips.push({
+      key: 'when',
+      label: `Thời gian: ${whenLabels[filters.when] ?? filters.when}`,
+      onClear: () => updateFilters({ when: 'any', from: '', to: '' }),
+    });
+  }
+  if (filters.cost) {
+    const costLabels: Record<string, string> = {
+      free: 'Miễn phí',
+      known: 'Có giá cụ thể',
+      unknown: 'Chưa rõ giá',
+    };
+    activeChips.push({
+      key: 'cost',
+      label: `Chi phí: ${costLabels[filters.cost] ?? filters.cost}`,
+      onClear: () => updateFilters({ cost: '', minPrice: '', maxPrice: '' }),
+    });
+  }
+
   const filterForm = (
     <div className="grid gap-4 rounded-card border border-divider bg-surface p-4 shadow-card">
       <div className="flex items-center justify-between gap-2">
@@ -264,14 +351,16 @@ export function SearchPage() {
         {activeFilterCount > 0 && (
           <button
             type="button"
-            onClick={() =>
-              setSearchParams(
-                toUrlSearchParams({
-                  ...defaultSearchFilterState,
-                  view: filters.view,
-                }),
-              )
-            }
+            onClick={() => {
+              const nextParams = toUrlSearchParams({
+                ...defaultSearchFilterState,
+                view: filters.view,
+              });
+              if (targetOutingId) {
+                nextParams.set('targetOuting', targetOutingId);
+              }
+              setSearchParams(nextParams);
+            }}
             className="text-xs font-bold text-primary hover:underline"
           >
             Xóa bộ lọc ({activeFilterCount})
@@ -522,6 +611,23 @@ export function SearchPage() {
 
   return (
     <div className="grid gap-4">
+      {targetOutingId && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-primary/40 bg-selection-soft px-4 py-3 text-xs text-primary"
+        >
+          <span className="font-semibold">
+            Đang chọn địa điểm để thêm vào kèo đã lưu của bạn.
+          </span>
+          <Link
+            to={`/di-choi/${encodeURIComponent(targetOutingId)}`}
+            className="font-bold underline"
+          >
+            ← Quay lại kèo
+          </Link>
+        </div>
+      )}
+
       {/* Header + Search + View Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -640,11 +746,60 @@ export function SearchPage() {
         </button>
       </div>
 
-      {/* Main Content Split: Desktop Filter Sidebar + Results */}
-      <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start">
-        <aside className={`${filtersOpen ? 'block' : 'hidden'} lg:block`}>
+      {/* Active Filter Chips */}
+      {activeChips.length > 0 && (
+        <div
+          aria-label="Bộ lọc đang áp dụng"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {activeChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={chip.onClear}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-primary/25 bg-selection-soft px-3 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-on-primary"
+            >
+              <span>{chip.label}</span>
+              <XIcon size={12} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Main Content Split: Desktop Sticky Filter Sidebar + Results */}
+      <div className="grid gap-6 lg:grid-cols-[290px_minmax(0,1fr)] lg:items-start">
+        <aside className="hidden lg:sticky lg:top-24 lg:block">
           {filterForm}
         </aside>
+
+        {/* Mobile Filter Sheet */}
+        {filtersOpen && (
+          <div
+            className="fixed inset-0 z-40 flex items-end bg-hero-media/60 lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Bộ lọc khám phá"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setFiltersOpen(false);
+            }}
+          >
+            <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-hero bg-canvas p-4 pb-8 shadow-xl">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-sm font-extrabold text-ink">
+                  Bộ lọc tìm kiếm
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-field bg-primary px-3.5 text-xs font-bold text-on-primary"
+                >
+                  <span>Xem kết quả</span>
+                </button>
+              </div>
+              {filterForm}
+            </div>
+          </div>
+        )}
 
         <div className="grid gap-4">
           {filters.view === 'map' ? (
@@ -669,6 +824,8 @@ export function SearchPage() {
                 total={mapMeta.total}
                 hasNextPage={mapMeta.hasNextPage}
                 loadingMore={mapLoading}
+                targetOutingId={targetOutingId}
+                backTo={currentSearchUrl}
                 onLoadMore={handleLoadMoreMap}
                 onSearchBbox={(nextBbox) => setBbox(nextBbox)}
               />
@@ -728,35 +885,60 @@ export function SearchPage() {
                   {listState.data.items.length === 0 ? (
                     <div className="grid justify-items-center gap-3 rounded-card border border-divider bg-surface p-8 text-center">
                       <p className="text-sm font-bold text-ink">
-                        Không có kết quả phù hợp với bộ lọc hiện tại.
+                        {filters.when === 'weekend'
+                          ? 'Chưa có địa điểm hoặc sự kiện nào được xác nhận lịch cuối tuần.'
+                          : filters.when === 'today'
+                            ? 'Chưa có địa điểm hoặc sự kiện nào được xác nhận lịch hôm nay.'
+                            : 'Không có kết quả phù hợp với bộ lọc hiện tại.'}
                       </p>
                       <p className="max-w-md text-xs leading-relaxed text-ink-secondary">
-                        Một số bộ lọc như giá cụ thể, lịch hôm nay/cuối tuần
-                        hoặc nhóm đi cùng có thể trống nếu dữ liệu nguồn mở chưa
-                        bổ sung.
+                        Một số thông tin về giá vé hoặc lịch mở cửa theo ngày
+                        hiện chưa có trong dữ liệu nguồn mở. Bạn có thể bỏ lọc
+                        thời gian để xem tất cả địa điểm hiện có.
                       </p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSearchParams(
-                            toUrlSearchParams({
+                      <div className="flex flex-wrap justify-center gap-2.5">
+                        {filters.when !== 'any' && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateFilters({ when: 'any', from: '', to: '' })
+                            }
+                            className="action-button"
+                          >
+                            Xem tất cả địa điểm
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextParams = toUrlSearchParams({
                               ...defaultSearchFilterState,
                               view: filters.view,
-                            }),
-                          )
-                        }
-                        className="action-button"
-                      >
-                        Đặt lại bộ lọc
-                      </button>
+                            });
+                            if (targetOutingId) {
+                              nextParams.set('targetOuting', targetOutingId);
+                            }
+                            setSearchParams(nextParams);
+                          }}
+                          className={
+                            filters.when !== 'any'
+                              ? 'inline-flex min-h-11 items-center justify-center rounded-field border border-control-border bg-surface px-4 font-control text-control text-ink hover:bg-canvas'
+                              : 'action-button'
+                          }
+                        >
+                          Đặt lại toàn bộ bộ lọc
+                        </button>
+                      </div>
                     </div>
                   ) : filters.view === 'grid' ? (
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
                       {listState.data.items.map((item) => (
                         <CatalogGridCard
                           key={item.id}
                           item={item}
                           categoryNames={categoryNames}
+                          targetOutingId={targetOutingId}
+                          backTo={currentSearchUrl}
                         />
                       ))}
                     </div>
@@ -767,6 +949,8 @@ export function SearchPage() {
                           key={item.id}
                           item={item}
                           categoryNames={categoryNames}
+                          targetOutingId={targetOutingId}
+                          backTo={currentSearchUrl}
                         />
                       ))}
                     </div>

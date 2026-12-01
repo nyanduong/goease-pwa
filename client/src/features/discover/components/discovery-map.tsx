@@ -35,6 +35,8 @@ interface DiscoveryMapProps {
   total: number;
   hasNextPage: boolean;
   loadingMore?: boolean;
+  targetOutingId?: string | undefined;
+  backTo?: string | undefined;
   onLoadMore?: () => void;
   onSearchBbox?: (bbox: string) => void;
 }
@@ -44,6 +46,8 @@ export function DiscoveryMap({
   total,
   hasNextPage,
   loadingMore = false,
+  targetOutingId,
+  backTo,
   onLoadMore,
   onSearchBbox,
 }: DiscoveryMapProps) {
@@ -256,7 +260,12 @@ export function DiscoveryMap({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              to={`/kham-pha/${selectedItem.id}`}
+              to={
+                targetOutingId
+                  ? `/kham-pha/${selectedItem.id}?targetOuting=${encodeURIComponent(targetOutingId)}`
+                  : `/kham-pha/${selectedItem.id}`
+              }
+              state={backTo ? { backTo } : undefined}
               className="rounded-field bg-primary px-3.5 py-2 text-xs font-bold text-on-primary"
             >
               Xem chi tiết

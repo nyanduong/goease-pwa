@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import {
   ArrowClockwiseIcon,
   ArrowLeftIcon,
   ArrowSquareOutIcon,
-  BookmarkSimpleIcon,
   CalendarBlankIcon,
   ClockIcon,
   CurrencyCircleDollarIcon,
-  FlagIcon,
   GlobeIcon,
   InfoIcon,
   LinkSimpleIcon,
@@ -16,6 +14,7 @@ import {
   PhoneIcon,
   PlusCircleIcon,
   ShieldCheckIcon,
+  SparkleIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react';
 import type { CatalogItem } from '@goease/contracts';
@@ -29,6 +28,13 @@ import {
 import { DiscoveryMedia } from '../components/discovery-media';
 import { DiscoveryMap } from '../components/discovery-map';
 import { useDiscoveryMetadata } from '../hooks/use-discovery-metadata';
+import { useAuthSession } from '../../identity/hooks/use-auth-session';
+import { fetchOutingDetail } from '../../outings/api/outings-api';
+import { useLocalOutingDraft } from '../../outings/hooks/use-local-outing-draft';
+import {
+  addChoiceToSavedEditorDraft,
+  loadSavedEditorDraft,
+} from '../../outings/utils/editor-draft-storage';
 import {
   formatDateTimeVN,
   formatPriceLabel,
@@ -46,7 +52,23 @@ const scopeLabels: Record<string, string> = {
 
 export function DetailPage() {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const targetOutingId = searchParams.get('targetOuting');
+  const rawBackTo = (location.state as { backTo?: string } | null)?.backTo;
+  const backHref =
+    typeof rawBackTo === 'string' &&
+    rawBackTo.startsWith('/') &&
+    !rawBackTo.startsWith('//')
+      ? rawBackTo
+      : targetOutingId
+        ? `/tim-kiem?targetOuting=${encodeURIComponent(targetOutingId)}`
+        : '/tim-kiem';
   const metadata = useDiscoveryMetadata();
+  const { account } = useAuthSession();
+  const { draft, addChoice } = useLocalOutingDraft();
+  const [addingToTarget, setAddingToTarget] = useState(false);
+  const [addedToTarget, setAddedToTarget] = useState(false);
   const [state, setState] = useState<
     | { status: 'loading'; item: null; error: null; notFound: false }
     | { status: 'ready'; item: CatalogItem; error: null; notFound: false }
@@ -144,7 +166,7 @@ export function DetailPage() {
               <span>Thử lại</span>
             </button>
           )}
-          <Link to="/tim-kiem" className="return-link">
+          <Link to={backHref} className="return-link">
             Về danh sách tìm kiếm
           </Link>
         </div>
@@ -157,12 +179,13 @@ export function DetailPage() {
     item.schedule.status === 'weekly'
       ? formatWeeklyWindows(item.schedule.windows)
       : [];
+  const hasImages = item.images.length > 0;
 
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
-          to="/tim-kiem"
+          to={backHref}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
         >
           <ArrowLeftIcon size={15} aria-hidden="true" />
@@ -173,26 +196,41 @@ export function DetailPage() {
         </span>
       </div>
 
-      {/* Hero + Summary Grid on Desktop */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.9fr)] lg:items-start">
-        {/* Left column: Media + Editorial Description + Sources */}
+      {/* Desktop 2-Column Editorial Layout + Sticky Action Panel */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.45fr)_380px] lg:items-start">
+        {/* Left column: Media (only large when image exists) + Title + Editorial Description + Map + Sources */}
         <div className="grid gap-5">
           <div className="overflow-hidden rounded-featured border border-divider bg-surface shadow-card">
-            <DiscoveryMedia
-              images={item.images}
-              title={item.title}
-              aspectClass="h-60 sm:h-80"
-              showLicense
-            />
-            <div className="grid gap-3 p-5">
+            {hasImages ? (
+              <DiscoveryMedia
+                images={item.images}
+                title={item.title}
+                aspectClass="h-64 sm:h-96"
+                showLicense
+              />
+            ) : (
+              <div className="flex items-center justify-between gap-2 border-b border-divider bg-gradient-to-r from-featured-media to-selection-soft px-5 py-3 text-xs font-medium text-ink-secondary">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPinIcon
+                    size={15}
+                    weight="duotone"
+                    className="text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>{areaName} · Chưa có ảnh đối chiếu từ nguồn mở</span>
+                </span>
+              </div>
+            )}
+
+            <div className="grid gap-3 p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <KindBadge kind={item.kind} />
                 <VerificationBadge verification={item.verification} />
                 <EventStateBadge eventState={item.eventState} />
               </div>
 
-              <h1 className="text-hero text-ink">{item.title}</h1>
-              <p className="text-sm font-medium leading-relaxed text-ink-secondary">
+              <h1 className="text-hero text-ink sm:text-[28px]">{item.title}</h1>
+              <p className="text-sm font-medium leading-relaxed text-ink-secondary sm:text-base">
                 {item.summary}
               </p>
 
@@ -202,8 +240,8 @@ export function DetailPage() {
                   {item.categoryCodes.map((code) => (
                     <Link
                       key={code}
-                      to={`/tim-kiem?area=${encodeURIComponent(item.areaCode)}&category=${encodeURIComponent(code)}`}
-                      className="rounded-pill bg-selection-soft px-2.5 py-1 text-[11px] font-bold text-primary hover:bg-primary hover:text-on-primary"
+                      to={`/tim-kiem?area=${encodeURIComponent(item.areaCode)}&category=${encodeURIComponent(code)}${targetOutingId ? `&targetOuting=${encodeURIComponent(targetOutingId)}` : ''}`}
+                      className="rounded-pill bg-selection-soft px-3 py-1 text-[11px] font-bold text-primary hover:bg-primary hover:text-on-primary"
                     >
                       {categoryNames.get(code) ?? code}
                     </Link>
@@ -211,7 +249,7 @@ export function DetailPage() {
                   {item.audienceCodes.map((code) => (
                     <span
                       key={code}
-                      className="rounded-pill border border-divider bg-canvas px-2.5 py-1 text-[11px] font-semibold text-ink-secondary"
+                      className="rounded-pill border border-divider bg-canvas px-3 py-1 text-[11px] font-semibold text-ink-secondary"
                     >
                       {audienceNames.get(code) ?? code}
                     </span>
@@ -330,8 +368,147 @@ export function DetailPage() {
           </section>
         </div>
 
-        {/* Right column: Practical Info + Honest CTAs */}
-        <aside className="grid gap-4">
+        {/* Right column: Sticky Action Panel + Practical Info */}
+        <aside className="grid gap-4 lg:sticky lg:top-24">
+          {/* Primary Outing CTA Card */}
+          <section
+            aria-label="Hành động kèo đi chơi"
+            className="grid gap-3 rounded-card border border-divider bg-surface p-5 shadow-card"
+          >
+            <div className="grid gap-0.5">
+              <h2 className="text-sm font-extrabold text-ink">
+                Lên kèo cùng GoEase
+              </h2>
+              <p className="text-xs text-ink-secondary">
+                Thêm điểm này vào kèo ngắn (tối đa 5 lựa chọn) để sắp xếp và
+                chia sẻ.
+              </p>
+            </div>
+
+            {targetOutingId && account?.id ? (
+              addedToTarget ? (
+                <Link
+                  to={`/di-choi/${encodeURIComponent(targetOutingId)}`}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-field bg-selection-soft px-4 text-xs font-bold text-primary hover:bg-primary hover:text-on-primary"
+                >
+                  <span>Đã thêm vào kèo · Quay lại kèo để lưu →</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled={addingToTarget}
+                  onClick={async () => {
+                    setAddingToTarget(true);
+                    try {
+                      const existing = loadSavedEditorDraft(
+                        account.id,
+                        targetOutingId,
+                      );
+                      const base =
+                        existing ??
+                        (await fetchOutingDetail(
+                          targetOutingId,
+                          new AbortController().signal,
+                        ));
+                      const res = addChoiceToSavedEditorDraft(
+                        account.id,
+                        base,
+                        item.id,
+                      );
+                      if (res.ok) {
+                        setAddedToTarget(true);
+                        setPendingNotice(
+                          res.persistedToStorage
+                            ? `Đã thêm "${item.title}" vào kèo đang chỉnh sửa.`
+                            : `Đã thêm "${item.title}" vào kèo (lưu tạm trong phiên vì bộ nhớ trình duyệt đầy/bị chặn).`,
+                        );
+                      } else if (res.reason === 'limit') {
+                        setPendingNotice(
+                          'Kèo này đã đạt tối đa 5 lựa chọn. Hãy quay lại kèo để xóa bớt trước.',
+                        );
+                      } else {
+                        setPendingNotice('Địa điểm này đã có trong kèo.');
+                      }
+                    } catch {
+                      setPendingNotice(
+                        'Không thể tải kèo đích. Hãy quay lại kèo và thử lại.',
+                      );
+                    } finally {
+                      setAddingToTarget(false);
+                    }
+                  }}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-field bg-primary px-4 text-xs font-bold text-on-primary hover:opacity-95 disabled:opacity-60"
+                >
+                  <PlusCircleIcon size={18} aria-hidden="true" />
+                  <span>
+                    {addingToTarget
+                      ? 'Đang thêm vào kèo…'
+                      : 'Thêm vào kèo đang sửa'}
+                  </span>
+                </button>
+              )
+            ) : draft.items.some(
+                (x) => x.catalogItemId === item.id.toLowerCase(),
+              ) ? (
+              <Link
+                to="/di-choi"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-field bg-selection-soft px-4 text-xs font-bold text-primary hover:bg-primary hover:text-on-primary"
+              >
+                <span>Đã có trong kèo Đi chơi · Xem ngay →</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const res = addChoice(item);
+                  if (res.ok) {
+                    setPendingNotice(
+                      `Đã thêm "${item.title}" vào nháp kèo Đi chơi (${draft.items.length + 1}/5).`,
+                    );
+                  } else if (res.reason === 'limit') {
+                    setPendingNotice(
+                      'Nháp kèo Đi chơi đã đạt tối đa 5 lựa chọn. Hãy mở tab Đi chơi để sắp xếp hoặc xóa bớt.',
+                    );
+                  } else {
+                    setPendingNotice(
+                      'Địa điểm này đã có trong nháp kèo Đi chơi của bạn.',
+                    );
+                  }
+                }}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-field bg-primary px-4 text-xs font-bold text-on-primary hover:opacity-95"
+              >
+                <PlusCircleIcon size={18} aria-hidden="true" />
+                <span>Thêm vào kèo Đi chơi</span>
+              </button>
+            )}
+
+            {pendingNotice && (
+              <div
+                role="status"
+                className="grid gap-1.5 rounded-field bg-selection-soft p-3 text-xs leading-relaxed text-primary"
+              >
+                <span>{pendingNotice}</span>
+                {targetOutingId ? (
+                  <Link
+                    to={`/di-choi/${encodeURIComponent(targetOutingId)}`}
+                    className="font-bold underline underline-offset-2"
+                  >
+                    Quay lại kèo đang sửa →
+                  </Link>
+                ) : (
+                  draft.items.length > 0 && (
+                    <Link
+                      to="/di-choi"
+                      className="font-bold underline underline-offset-2"
+                    >
+                      Mở tab Đi chơi ({draft.items.length}/5) →
+                    </Link>
+                  )
+                )}
+              </div>
+            )}
+          </section>
+
           <section
             aria-labelledby="detail-facts-heading"
             className="grid gap-4 rounded-card border border-divider bg-surface p-5 shadow-card"
@@ -588,59 +765,19 @@ export function DetailPage() {
             </dl>
           </section>
 
-          {/* Honest Future-Milestone Actions */}
-          <section
-            aria-label="Hành động tiếp theo"
-            className="grid gap-2.5 rounded-card border border-divider bg-surface p-4 shadow-card"
-          >
-            <button
-              type="button"
-              onClick={() =>
-                setPendingNotice(
-                  'Tính năng lập kèo Đi chơi (Planner) đang được phát triển ở giai đoạn tiếp theo, chưa khả dụng trong bản M1.',
-                )
-              }
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-field border border-control-border bg-surface px-4 text-xs font-bold text-ink hover:bg-canvas"
-            >
-              <PlusCircleIcon size={18} aria-hidden="true" />
-              <span>Thêm vào kèo Đi chơi</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setPendingNotice(
-                  'Tính năng lưu Dấu ấn sẽ được mở ở giai đoạn tiếp theo.',
-                )
-              }
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-field border border-control-border bg-surface px-4 text-xs font-bold text-ink hover:bg-canvas"
-            >
-              <BookmarkSimpleIcon size={18} aria-hidden="true" />
-              <span>Lưu Dấu ấn</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setPendingNotice(
-                  'Tính năng báo sai thông tin / hết hạn (DISC-07) sẽ mở khi kết nối quy trình xử lý phản ánh.',
-                )
-              }
-              className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-field px-3 text-xs font-semibold text-ink-secondary hover:bg-canvas hover:text-ink"
-            >
-              <FlagIcon size={15} aria-hidden="true" />
-              <span>Báo thông tin sai hoặc hết hạn</span>
-            </button>
-
-            {pendingNotice && (
-              <div
-                role="status"
-                className="rounded-field bg-selection-soft p-3 text-xs leading-relaxed text-primary"
-              >
-                {pendingNotice}
-              </div>
-            )}
-          </section>
+          {/* Honest upcoming features note (non-interactive, no false affordances) */}
+          <div className="flex items-start gap-2.5 rounded-card border border-divider bg-surface/70 p-4 text-xs text-ink-secondary">
+            <SparkleIcon
+              size={16}
+              className="mt-0.5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <p className="leading-relaxed">
+              Tính năng <strong className="text-ink">Lưu Dấu ấn</strong> và{' '}
+              <strong className="text-ink">Báo sai thông tin (DISC-07)</strong>{' '}
+              đang được chuẩn bị cho giai đoạn tiếp theo.
+            </p>
+          </div>
         </aside>
       </div>
     </div>
