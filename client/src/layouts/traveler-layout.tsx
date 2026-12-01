@@ -11,7 +11,13 @@ export function TravelerLayout() {
     activePath === '/' ||
     activePath === '/tim-kiem' ||
     activePath === '/kham-pha/:id';
-  const navActivePath = isDiscoverRoute ? '/' : activePath;
+  const isOutingsRoute =
+    activePath === '/di-choi' || activePath === '/di-choi/:id';
+  const navActivePath = isDiscoverRoute
+    ? '/'
+    : isOutingsRoute
+      ? '/di-choi'
+      : activePath;
   const activeSection = travelerSections.find(
     ({ path }) => path === navActivePath,
   );

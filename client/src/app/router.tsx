@@ -11,6 +11,9 @@ import { DiscoverPage } from '../features/discover/pages/discover-page';
 import { SearchPage } from '../features/discover/pages/search-page';
 import { RecoveryPage } from '../features/identity/pages/recovery-page';
 import { AccountPage } from '../features/identity/pages/account-page';
+import { OutingDetailPage } from '../features/outings/pages/outing-detail-page';
+import { OutingsPage } from '../features/outings/pages/outings-page';
+import { PublicSharedOutingPage } from '../features/outings/pages/public-shared-outing-page';
 import {
   NotFoundPage,
   RouteErrorPage,
@@ -30,6 +33,11 @@ function AdminNotFoundPage() {
 
 export const router = createBrowserRouter([
   {
+    path: '/chia-se/keo/:token',
+    element: <PublicSharedOutingPage />,
+    errorElement: <RouteErrorPage />,
+  },
+  {
     path: '/admin',
     element: <AdminLayout />,
     errorElement: <RouteErrorPage />,
@@ -48,6 +56,12 @@ export const router = createBrowserRouter([
       { id: '/', index: true, element: <DiscoverPage /> },
       { id: '/tim-kiem', path: '/tim-kiem', element: <SearchPage /> },
       { id: '/kham-pha/:id', path: '/kham-pha/:id', element: <DetailPage /> },
+      { id: '/di-choi', path: '/di-choi', element: <OutingsPage /> },
+      {
+        id: '/di-choi/:id',
+        path: '/di-choi/:id',
+        element: <OutingDetailPage />,
+      },
       { id: '/toi', path: '/toi', element: <AccountPage /> },
       { path: '/quen-mat-khau', element: <RecoveryPage /> },
       { path: '/dang-nhap', element: <AccountPage mode="login" /> },
@@ -55,7 +69,9 @@ export const router = createBrowserRouter([
       { path: '/xac-minh', element: <AccountPage mode="verify" /> },
       ...travelerSections
         .slice(1)
-        .filter((section) => section.path !== '/toi')
+        .filter(
+          (section) => section.path !== '/toi' && section.path !== '/di-choi',
+        )
         .map(({ path, label }) => ({
           id: path,
           path,
