@@ -50,6 +50,7 @@ export function CustomerSettings({
     togglePreset,
     saveProfile,
   } = useCustomerProfile(onProfileLoaded);
+  const [activeTab, setActiveTab] = useState<'profile' | 'preferences' | 'security'>('profile');
   const [currentPassword, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
@@ -88,25 +89,55 @@ export function CustomerSettings({
 
   return (
     <section className="grid gap-5" aria-label="Cài đặt tài khoản">
-      {/* Mobile quick section navigation */}
       {ready && (
-        <nav
-          aria-label="Mục tài khoản"
-          className="flex gap-2 overflow-x-auto pb-1 md:hidden"
+        <div
+          className="inline-flex w-fit flex-wrap gap-1 rounded-field bg-switch-track p-1"
+          role="tablist"
+          aria-label="Mục cài đặt tài khoản"
         >
-          <a href="#ho-so" className="hub-jump-pill">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'profile'}
+            onClick={() => setActiveTab('profile')}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-switch-tab px-4 text-xs font-bold transition-colors ${
+              activeTab === 'profile'
+                ? 'bg-primary text-on-primary shadow-sm'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
+          >
             <UserCircleIcon size={16} aria-hidden="true" />
             <span>Hồ sơ</span>
-          </a>
-          <a href="#bao-mat" className="hub-jump-pill">
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'preferences'}
+            onClick={() => setActiveTab('preferences')}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-switch-tab px-4 text-xs font-bold transition-colors ${
+              activeTab === 'preferences'
+                ? 'bg-primary text-on-primary shadow-sm'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
+          >
+            <SparkleIcon size={16} aria-hidden="true" />
+            <span>Sở thích</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'security'}
+            onClick={() => setActiveTab('security')}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-switch-tab px-4 text-xs font-bold transition-colors ${
+              activeTab === 'security'
+                ? 'bg-primary text-on-primary shadow-sm'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
+          >
             <LockKeyIcon size={16} aria-hidden="true" />
             <span>Bảo mật</span>
-          </a>
-          <a href="#quyen-rieng-tu" className="hub-jump-pill">
-            <ShieldCheckIcon size={16} aria-hidden="true" />
-            <span>Quyền riêng tư</span>
-          </a>
-        </nav>
+          </button>
+        </div>
       )}
 
       {loadingProfile && <StatusBanner tone="loading">Đang xử lý…</StatusBanner>}
@@ -128,119 +159,159 @@ export function CustomerSettings({
         </div>
       )}
 
-      {ready && (
-        <div className="grid items-start gap-5 md:grid-cols-12 lg:gap-6 xl:gap-8">
-          {/* Left column: Profile & Discovery Preferences */}
-          <form
-            id="ho-so"
-            className="surface identity-hub-card md:col-span-7 lg:col-span-7 xl:col-span-8"
-            onSubmit={saveProfile}
-          >
-            <div className="identity-card-header">
-              <span className="icon-tile" aria-hidden="true">
-                <UserCircleIcon size={22} />
-              </span>
-              <div>
-                <h2 className="identity-card-title">Thông tin cá nhân</h2>
-                <p className="identity-card-subtitle">
-                  Tùy chỉnh tên hiển thị và gu khám phá miền Tây của bạn
-                </p>
-              </div>
-            </div>
-
-            {savingProfile && (
-              <StatusBanner tone="loading">Đang lưu thông tin…</StatusBanner>
-            )}
-            {profileFeedback && (
-              <StatusBanner tone={profileFeedback.tone}>
-                {profileFeedback.text}
-              </StatusBanner>
-            )}
-
-            <div className="grid gap-4 lg:grid-cols-2 lg:gap-5">
-              <div className="identity-field">
-                <label htmlFor={nameId} className="identity-label">
-                  Tên hiển thị (tùy chọn)
-                </label>
-                <input
-                  id={nameId}
-                  autoComplete="nickname"
-                  maxLength={80}
-                  value={name}
-                  placeholder="Ví dụ: An Cần Thơ"
-                  className="identity-input"
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </div>
-
-              <div className="identity-field">
-                <label htmlFor={prefId} className="identity-label">
-                  Sở thích khám phá (tùy chọn)
-                </label>
-                <input
-                  id={prefId}
-                  maxLength={500}
-                  value={preferences}
-                  onChange={(e) => setPreferences(e.target.value)}
-                  placeholder="Ví dụ: dạo bộ, ẩm thực địa phương"
-                  className="identity-input"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-3">
-
-              <div className="grid gap-2">
-                <span className="text-xs font-medium text-ink-secondary">
-                  Chọn nhanh theo chủ đề
-                </span>
-                <div
-                  className="flex flex-wrap gap-2"
-                  role="group"
-                  aria-label="Gợi ý sở thích khám phá"
-                >
-                  {DISCOVERY_PRESETS.map(({ label, icon: Icon, warm }) => {
-                    const active = isPresetSelected(label);
-                    return (
-                      <button
-                        key={label}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => togglePreset(label)}
-                        className={`pref-chip ${
-                          active
-                            ? 'pref-chip-active'
-                            : warm
-                              ? 'pref-chip-warm'
-                              : ''
-                        }`}
-                      >
-                        <Icon size={15} aria-hidden="true" />
-                        <span>{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <p className="text-xs leading-relaxed text-ink-secondary">
-                Bạn có thể để trống hoặc xóa sở thích bất cứ lúc nào. Không nhập
-                thông tin nhạy cảm.
+      {ready && activeTab === 'profile' && (
+        <form
+          id="ho-so"
+          role="tabpanel"
+          className="surface identity-hub-card max-w-2xl"
+          onSubmit={saveProfile}
+        >
+          <div className="identity-card-header">
+            <span className="icon-tile" aria-hidden="true">
+              <UserCircleIcon size={22} />
+            </span>
+            <div>
+              <h2 className="identity-card-title">Hồ sơ cá nhân</h2>
+              <p className="identity-card-subtitle">
+                Tên hiển thị giúp bạn cá nhân hóa trải nghiệm trên GoEase
               </p>
             </div>
+          </div>
 
-            <div className="flex justify-end border-t border-divider pt-4">
-              <button
-                className="action-button w-full md:w-auto md:min-w-[160px]"
-                disabled={busy}
-              >
-                Lưu thông tin
-              </button>
+          {savingProfile && (
+            <StatusBanner tone="loading">Đang lưu thông tin…</StatusBanner>
+          )}
+          {profileFeedback && (
+            <StatusBanner tone={profileFeedback.tone}>
+              {profileFeedback.text}
+            </StatusBanner>
+          )}
+
+          <div className="identity-field">
+            <label htmlFor={nameId} className="identity-label">
+              Tên hiển thị (tùy chọn)
+            </label>
+            <input
+              id={nameId}
+              autoComplete="nickname"
+              maxLength={80}
+              value={name}
+              placeholder="Ví dụ: An Cần Thơ"
+              className="identity-input"
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+
+          <div className="flex justify-end border-t border-divider pt-4">
+            <button
+              className="action-button w-full md:w-auto md:min-w-[160px]"
+              disabled={busy}
+            >
+              Lưu hồ sơ
+            </button>
+          </div>
+        </form>
+      )}
+
+      {ready && activeTab === 'preferences' && (
+        <form
+          id="so-thich"
+          role="tabpanel"
+          className="surface identity-hub-card max-w-2xl"
+          onSubmit={saveProfile}
+        >
+          <div className="identity-card-header">
+            <span className="icon-tile" aria-hidden="true">
+              <SparkleIcon size={22} />
+            </span>
+            <div>
+              <h2 className="identity-card-title">Sở thích khám phá</h2>
+              <p className="identity-card-subtitle">
+                Chọn các chủ đề bạn quan tâm khi đi chơi ở Cần Thơ &amp; miền Tây
+              </p>
             </div>
-          </form>
+          </div>
 
-          {/* Right column: Security & Privacy */}
-          <div className="grid gap-5 md:col-span-5 lg:col-span-5 lg:gap-6 xl:col-span-4">
+          {savingProfile && (
+            <StatusBanner tone="loading">Đang lưu sở thích…</StatusBanner>
+          )}
+          {profileFeedback && (
+            <StatusBanner tone={profileFeedback.tone}>
+              {profileFeedback.text}
+            </StatusBanner>
+          )}
+
+          <div className="grid gap-3">
+            <div className="identity-field">
+              <label htmlFor={prefId} className="identity-label">
+                Sở thích khám phá (tùy chọn)
+              </label>
+              <input
+                id={prefId}
+                maxLength={500}
+                value={preferences}
+                onChange={(e) => setPreferences(e.target.value)}
+                placeholder="Ví dụ: dạo bộ, ẩm thực địa phương"
+                className="identity-input"
+              />
+            </div>
+
+            <div className="grid gap-2">
+              <span className="text-xs font-medium text-ink-secondary">
+                Chọn nhanh theo chủ đề
+              </span>
+              <div
+                className="flex flex-wrap gap-2"
+                role="group"
+                aria-label="Gợi ý sở thích khám phá"
+              >
+                {DISCOVERY_PRESETS.map(({ label, icon: Icon, warm }) => {
+                  const active = isPresetSelected(label);
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => togglePreset(label)}
+                      className={`pref-chip ${
+                        active
+                          ? 'pref-chip-active'
+                          : warm
+                            ? 'pref-chip-warm'
+                            : ''
+                      }`}
+                    >
+                      <Icon size={15} aria-hidden="true" />
+                      <span>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <p className="text-xs leading-relaxed text-ink-secondary">
+              Bạn có thể để trống hoặc xóa sở thích bất cứ lúc nào. Không nhập
+              thông tin nhạy cảm.
+            </p>
+          </div>
+
+          <div className="flex justify-end border-t border-divider pt-4">
+            <button
+              className="action-button w-full md:w-auto md:min-w-[160px]"
+              disabled={busy}
+            >
+              Lưu sở thích
+            </button>
+          </div>
+        </form>
+      )}
+
+      {ready && activeTab === 'security' && (
+        <div
+          role="tabpanel"
+          className="grid items-start gap-5 md:grid-cols-12 lg:gap-6"
+        >
+          <div className="md:col-span-7">
             <form
               id="bao-mat"
               className="surface identity-hub-card"
@@ -297,7 +368,9 @@ export function CustomerSettings({
                 </button>
               </div>
             </form>
+          </div>
 
+          <div className="md:col-span-5">
             <section
               id="quyen-rieng-tu"
               aria-label="Quyền riêng tư"

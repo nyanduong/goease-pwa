@@ -19,6 +19,7 @@ import {
 } from '../components/identity-ui';
 import { useAuthSession } from '../hooks/use-auth-session';
 import { getInitials } from '../utils/get-initials';
+import { getSafeReturnTo, withReturnTo } from '../utils/return-to';
 
 type Account = { id: string; email: string; role: string };
 
@@ -92,6 +93,8 @@ export function AccountPage({
     };
   }, [mode]);
 
+  const returnTo = getSafeReturnTo(location.search, location.state);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setLoading(true);
@@ -102,12 +105,16 @@ export function AccountPage({
         if (result.nextStep === 'login') {
           sessionStorage.removeItem('goease_verification');
           setPassword('');
-          navigate('/dang-nhap');
+          navigate(withReturnTo('/dang-nhap', returnTo), {
+            state: returnTo ? { from: returnTo } : undefined,
+          });
           return;
         }
         sessionStorage.setItem('goease_verification', result.challengeId);
         setPassword('');
-        navigate('/xac-minh');
+        navigate(withReturnTo('/xac-minh', returnTo), {
+          state: returnTo ? { from: returnTo } : undefined,
+        });
       } else if (mode === 'verify') {
         const result = await request('verify', {
           challengeId: sessionStorage.getItem('goease_verification'),
@@ -122,12 +129,15 @@ export function AccountPage({
         setPassword('');
         const signedIn = await refreshSession();
         if (signedIn?.role === 'local_admin') {
-          const from = (location.state as { from?: string } | null)?.from;
-          navigate(from && from.startsWith('/admin') ? from : '/admin', {
-            replace: true,
-          });
+          navigate(
+            returnTo && returnTo.startsWith('/admin') ? returnTo : '/admin',
+            { replace: true },
+          );
         } else {
-          navigate('/toi', { replace: true });
+          navigate(
+            returnTo && !returnTo.startsWith('/admin') ? returnTo : '/toi',
+            { replace: true },
+          );
         }
       }
     } catch (error) {
@@ -187,6 +197,9 @@ export function AccountPage({
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
+                <Link className="account-hero-link" to="/di-choi">
+                  <span>Kèo Đi chơi của tôi</span>
+                </Link>
                 {account.role === 'local_admin' && (
                   <Link className="account-hero-link" to="/admin">
                     <ShieldCheckIcon size={16} aria-hidden="true" />
@@ -343,14 +356,14 @@ export function AccountPage({
             aria-label="Chuyển đổi đăng nhập và đăng ký"
           >
             <Link
-              to="/dang-nhap"
+              to={withReturnTo('/dang-nhap', returnTo)}
               className={`auth-mode-tab ${mode === 'login' ? 'auth-mode-tab-active' : ''}`}
               aria-current={mode === 'login' ? 'page' : undefined}
             >
               Đăng nhập
             </Link>
             <Link
-              to="/dang-ky"
+              to={withReturnTo('/dang-ky', returnTo)}
               className={`auth-mode-tab ${mode === 'register' ? 'auth-mode-tab-active' : ''}`}
               aria-current={mode === 'register' ? 'page' : undefined}
             >
@@ -419,7 +432,10 @@ export function AccountPage({
                 onChange={(event) => setPassword(event.target.value)}
                 labelAction={
                   mode === 'login' ? (
-                    <Link className="identity-inline-link" to="/quen-mat-khau">
+                    <Link
+                      className="identity-inline-link"
+                      to={withReturnTo('/quen-mat-khau', returnTo)}
+                    >
                       Quên mật khẩu?
                     </Link>
                   ) : undefined
@@ -445,12 +461,18 @@ export function AccountPage({
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             {mode !== 'login' && (
-              <Link to="/dang-nhap" className="identity-inline-link">
+              <Link
+                to={withReturnTo('/dang-nhap', returnTo)}
+                className="identity-inline-link"
+              >
                 Đến đăng nhập
               </Link>
             )}
             {mode !== 'register' && (
-              <Link to="/dang-ky" className="identity-inline-link">
+              <Link
+                to={withReturnTo('/dang-ky', returnTo)}
+                className="identity-inline-link"
+              >
                 {mode === 'verify'
                   ? 'Gửi lại mã bằng thông tin đăng ký'
                   : 'Tạo tài khoản'}

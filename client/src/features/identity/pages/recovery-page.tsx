@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import {
   ArrowClockwiseIcon,
   ArrowRightIcon,
@@ -13,8 +13,11 @@ import {
   StatusBanner,
 } from '../components/identity-ui';
 import { usePasswordRecovery } from '../hooks/use-password-recovery';
+import { getSafeReturnTo, withReturnTo } from '../utils/return-to';
 
 export function RecoveryPage() {
+  const location = useLocation();
+  const returnTo = getSafeReturnTo(location.search, location.state);
   const {
     email,
     setEmail,
@@ -133,7 +136,10 @@ export function RecoveryPage() {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-divider pt-4 text-xs">
-          <Link className="identity-inline-link" to="/dang-nhap">
+          <Link
+            className="identity-inline-link"
+            to={withReturnTo('/dang-nhap', returnTo)}
+          >
             Đến đăng nhập
           </Link>
           <Link className="identity-ghost-link" to="/">
