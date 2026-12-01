@@ -112,13 +112,27 @@ test('UX recovery: Home preserves audience, Detail back preserves filters, no fa
   await page.getByRole('link', { name: 'Nhà cổ Bình Thủy' }).first().click();
   await expect(page).toHaveURL(new RegExp(`/kham-pha/${CAT_1}$`));
 
-  // 3. No misleading clickable Dấu ấn or Report buttons on Detail
+  // 3. No misleading clickable Dấu ấn or Report buttons, no DISC-07 text, collapsible sources works via keyboard
   await expect(
     page.getByRole('button', { name: 'Lưu Dấu ấn' }),
   ).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Báo thông tin sai hoặc hết hạn' }),
   ).toHaveCount(0);
+  await expect(page.getByText(/DISC-07/)).toHaveCount(0);
+  await expect(
+    page.getByText('Giờ mở cửa và giá vé hiện chưa được xác nhận.'),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Chưa có tọa độ được đối chiếu nguồn.'),
+  ).toBeVisible();
+  const sourcesBtn = page.getByRole('button', {
+    name: 'Nguồn thông tin và ảnh',
+  });
+  await expect(sourcesBtn).toHaveAttribute('aria-expanded', 'false');
+  await sourcesBtn.focus();
+  await page.keyboard.press('Enter');
+  await expect(sourcesBtn).toHaveAttribute('aria-expanded', 'true');
 
   await page.getByRole('link', { name: 'Quay lại danh sách' }).click();
   await expect(page).toHaveURL(
