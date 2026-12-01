@@ -21,6 +21,7 @@ export interface OutingChoiceDisplay {
 }
 
 interface OutingChoiceRowProps {
+  outingId?: string;
   index: number;
   total: number;
   item: OutingChoiceDisplay;
@@ -32,6 +33,7 @@ interface OutingChoiceRowProps {
 }
 
 export function OutingChoiceRow({
+  outingId,
   index,
   total,
   item,
@@ -157,7 +159,8 @@ export function OutingChoiceRow({
                 </span>
               )}
               <Link
-                to={`/kham-pha/${item.catalogItemId}`}
+                to={`/kham-pha/${item.catalogItemId}${outingId ? `?fromOuting=${outingId}` : ''}`}
+                state={outingId ? { editOuting: true } : { backTo: '/di-choi' }}
                 className="text-sm font-extrabold text-ink hover:text-primary hover:underline"
               >
                 {item.title}

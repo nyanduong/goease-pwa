@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   ArrowClockwiseIcon,
@@ -75,6 +75,13 @@ export function OutingsPage() {
     error: null,
   });
   const listGenRef = useRef(0);
+  const isCurrentPage = useRef(false);
+  useLayoutEffect(() => {
+    isCurrentPage.current = true;
+    return () => {
+      isCurrentPage.current = false;
+    };
+  }, []);
 
   const [revalidatedMap, setRevalidatedMap] = useState<
     Record<string, RevalidatedItemState>
@@ -185,21 +192,19 @@ export function OutingsPage() {
   );
 
   useEffect(() => {
+    if (saving) return;
     const controller = new AbortController();
     void loadOutings(controller.signal);
     return () => controller.abort();
-  }, [loadOutings]);
+  }, [loadOutings, saving]);
 
   async function handleSaveDraft() {
     const outcome = await saveDraftToAccount();
-    if (outcome.kind === 'saved') {
+    if (outcome.kind === 'saved' && isCurrentPage.current) {
       navigate(`/di-choi/${outcome.outing.id}`, {
         state: { banner: 'Đã lưu kèo vào tài khoản của bạn.' },
       });
-    } else if (outcome.kind === 'reconciled_old') {
-      void loadOutings();
     }
-    // If outcome.kind === 'stale' or 'error', do NOT navigate or overwrite active account UI
   }
 
   const hasUnavailableDraftItem = draft.items.some(

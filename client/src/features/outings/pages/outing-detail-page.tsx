@@ -35,6 +35,7 @@ import {
 } from '../api/outings-api';
 import { OutingChoiceRow } from '../components/outing-choice-row';
 import { OutingSharePanel } from '../components/outing-share-panel';
+import { UnsavedOutingDialog } from '../components/unsaved-outing-dialog';
 import {
   clearSavedEditorDraft,
   loadSavedEditorDraft,
@@ -69,7 +70,7 @@ export function OutingDetailPage() {
     notFound: boolean;
   } | null>(null);
   const [saving, setSaving] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(location.state?.editOuting === true);
   const [shareOpen, setShareOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -642,42 +643,13 @@ export function OutingDetailPage() {
   return (
     <div className="grid gap-5">
       {blocker.state === 'blocked' && (
-        <div
-          role="alertdialog"
-          aria-labelledby="outing-unsaved-title"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-warm-ink/30 bg-warm-surface p-4 text-xs text-warm-ink"
-        >
-          <div>
-            <p id="outing-unsaved-title" className="font-bold">
-              Bạn có chỉnh sửa chưa lưu trong kèo này
-            </p>
-            <p className="mt-0.5">
-              Bạn có muốn ở lại để bấm Lưu thay đổi hay rời khỏi trang?
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => blocker.reset()}
-              className="min-h-9 rounded-field bg-surface px-3 font-bold text-ink"
-            >
-              Ở lại lưu
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (account?.id && serverOuting) {
-                  clearSavedEditorDraft(account.id, serverOuting.id);
-                }
-                setDirty(false);
-                blocker.proceed();
-              }}
-              className="min-h-9 rounded-field bg-warm-ink px-3 font-bold text-on-primary"
-            >
-              Bỏ thay đổi &amp; Rời đi
-            </button>
-          </div>
-        </div>
+        <UnsavedOutingDialog
+          onStay={blocker.reset}
+          onDiscard={() => {
+            if (account?.id) clearSavedEditorDraft(account.id, serverOuting.id);
+            setDirty(false);
+          }}
+        />
       )}
 
       {storageWarning && (
@@ -923,7 +895,7 @@ export function OutingDetailPage() {
                             </div>
                             {catalog && (
                               <Link
-                                to={`/kham-pha/${catalog.id}`}
+                                to={`/kham-pha/${catalog.id}?fromOuting=${serverOuting.id}`}
                                 className="text-xs font-bold text-primary hover:underline"
                               >
                                 Chi tiết →
@@ -1030,6 +1002,7 @@ export function OutingDetailPage() {
                 return (
                   <OutingChoiceRow
                     key={item.catalogItemId}
+                    outingId={serverOuting.id}
                     index={idx}
                     total={items.length}
                     item={{

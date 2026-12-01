@@ -271,6 +271,7 @@ export function PublicSharedOutingPage() {
                       <h2 className="text-base font-extrabold text-ink">
                         <Link
                           to={`/kham-pha/${card.id}`}
+                          state={{ backTo: `/chia-se/keo/${token}` }}
                           className="hover:text-primary hover:underline"
                         >
                           {card.title}

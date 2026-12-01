@@ -1284,3 +1284,177 @@ test('P2 catalog 503 stays unverified and retry preserves newer editor changes',
     'Ghi chú mới trong lúc retry',
   );
 });
+
+test.describe('Outing navigation', () => {
+  const outing = makeServerOuting('Kèo cuối tuần');
+  const ownerPath = `/di-choi/${OUTING_1}`;
+
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/api/v1/auth/me', (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: { id: ACC_A, email: 'a@example.test', role: 'traveler' },
+        },
+      }),
+    );
+    await page.route('**/api/v1/outings?*', (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: {
+            items: [outing],
+            total: 1,
+            page: 1,
+            pageSize: 12,
+            hasNextPage: false,
+          },
+        },
+      }),
+    );
+    await page.route(`**/api/v1/outings/${OUTING_1}`, (route) =>
+      route.fulfill({ json: { ok: true, data: outing } }),
+    );
+  });
+
+  test('an existing place returns to its outing from both view and editor', async ({
+    page,
+  }) => {
+    await page.route(`**/api/v1/discovery/items/${CAT_1}`, (route) =>
+      route.fulfill({
+        json: { ok: true, data: makeCatalogItem(CAT_1, 'Điểm 1') },
+      }),
+    );
+    await page.goto(ownerPath);
+    await page.getByRole('link', { name: 'Chi tiết →' }).click();
+    await page.reload();
+    const back = page.getByRole('link', { name: 'Quay lại kèo', exact: true });
+    await expect(back).toHaveAttribute('href', ownerPath);
+    await expect(
+      page.getByRole('button', { name: /Thêm vào kèo/ }),
+    ).toHaveCount(0);
+    await back.click();
+    await page.getByRole('button', { name: 'Chỉnh sửa kèo' }).click();
+    await page.getByLabel('Tên kèo *').fill('Tên đang sửa');
+    await page.getByRole('link', { name: 'Điểm 1', exact: true }).click();
+    await page
+      .getByRole('link', { name: 'Quay lại kèo đang sửa', exact: true })
+      .click();
+    await expect(page.getByLabel('Tên kèo *')).toHaveValue('Tên đang sửa');
+    await expect(
+      page.getByRole('heading', { name: 'Các điểm trong kèo (1/5)' }),
+    ).toBeVisible();
+  });
+
+  test('mobile exit confirmation stays in the viewport and handles Escape and browser Back', async ({
+    page,
+  }) => {
+    const routerErrors: string[] = [];
+    page.on('console', (message) => {
+      if (
+        message.type() === 'error' &&
+        message.text().includes('blocker state transition')
+      ) {
+        routerErrors.push(message.text());
+      }
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/di-choi');
+    await page
+      .getByRole('link')
+      .filter({ has: page.getByRole('heading', { name: outing.title }) })
+      .click();
+    await page.getByRole('button', { name: 'Chỉnh sửa kèo' }).click();
+    await page.getByLabel(/Ghi chú riêng tư/).fill('Chưa lưu');
+    await page
+      .getByRole('button', { name: 'Xóa kèo', exact: true })
+      .scrollIntoViewIfNeeded();
+    await page
+      .getByRole('navigation')
+      .getByRole('link', { name: 'Đi chơi' })
+      .click();
+    const dialog = page.getByRole('alertdialog');
+    const stay = dialog.getByRole('button', { name: 'Ở lại chỉnh sửa' });
+    const leave = dialog.getByRole('button', { name: 'Bỏ thay đổi và rời đi' });
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await expect(stay).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(leave).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByLabel(/Ghi chú riêng tư/)).toHaveValue('Chưa lưu');
+    await page.evaluate(() => history.back());
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    await leave.click();
+    await expect(page).toHaveURL(/\/di-choi$/);
+    await page
+      .getByRole('link')
+      .filter({ has: page.getByRole('heading', { name: outing.title }) })
+      .click();
+    await page.getByRole('button', { name: 'Chỉnh sửa kèo' }).click();
+    await expect(page.getByLabel(/Ghi chú riêng tư/)).toHaveValue('');
+    await page.getByLabel(/Ghi chú riêng tư/).fill('Rời bằng tab');
+    await page
+      .getByRole('navigation')
+      .getByRole('link', { name: 'Đi chơi' })
+      .click();
+    await leave.click();
+    await expect(page).toHaveURL(/\/di-choi$/);
+    await expect(
+      page.getByRole('heading', { name: outing.title }),
+    ).toBeVisible();
+    expect(routerErrors).toEqual([]);
+  });
+
+  test('a successful background save leaves the traveler on their chosen tab', async ({
+    page,
+  }) => {
+    const started = createDeferred();
+    const release = createDeferred();
+    let creates = 0;
+    await page.route('**/api/v1/outings', async (route) => {
+      creates++;
+      started.resolve();
+      await release.promise;
+      await route.fulfill({
+        status: 201,
+        json: {
+          ok: true,
+          data: {
+            replayed: false,
+            outing: {
+              ...outing,
+              title: 'Nháp mới',
+              status: 'draft',
+              items: [],
+            },
+          },
+        },
+      });
+    });
+
+    await page.goto('/di-choi');
+    await page.getByRole('button', { name: 'Tạo nháp mới' }).click();
+    await page.getByLabel('Tên kèo *').fill('Nháp mới');
+    await page.getByRole('button', { name: 'Lưu vào tài khoản' }).click();
+    await started.promise;
+    await page
+      .getByRole('navigation')
+      .getByRole('link', { name: 'Khám phá' })
+      .click();
+    await expect(page).toHaveURL(/\/$/);
+    release.resolve();
+    await expect
+      .poll(() =>
+        page.evaluate((id) => {
+          const stored = localStorage.getItem(
+            `goease_outing_draft_user_${id}_v1`,
+          );
+          return stored && JSON.parse(stored).title;
+        }, ACC_A),
+      )
+      .toBe('Kèo đi chơi mới');
+    await expect(page).toHaveURL(/\/$/);
+    expect(creates).toBe(1);
+  });
+});

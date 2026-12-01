@@ -23,6 +23,7 @@ import { ApiRequestError } from '../../../shared/api/client';
 import { fetchDiscoveryItemDetail } from '../api/discovery-api';
 import { useDiscoveryMetadata } from '../hooks/use-discovery-metadata';
 import { useAuthSession } from '../../identity/hooks/use-auth-session';
+import { withReturnTo } from '../../identity/utils/return-to';
 import { fetchOutingDetail } from '../../outings/api/outings-api';
 import { useLocalOutingDraft } from '../../outings/hooks/use-local-outing-draft';
 import {
@@ -59,13 +60,26 @@ function buildGoogleMapsEmbedUrl(
   return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&ll=${item.location.latitude},${item.location.longitude}&z=16&hl=vi&output=embed`;
 }
 
+function detailBackLabel(path: string, editing: boolean) {
+  if (path === '/di-choi') return 'Quay lại nháp kèo';
+  if (path.startsWith('/di-choi/')) {
+    return editing ? 'Quay lại kèo đang sửa' : 'Quay lại kèo';
+  }
+  if (path.startsWith('/chia-se/keo/')) return 'Quay lại kèo được chia sẻ';
+  return 'Quay lại danh sách';
+}
+
 export function DetailPage() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const targetOutingId = searchParams.get('targetOuting');
+  const fromOutingId = searchParams.get('fromOuting');
+  const targetOutingId = fromOutingId ? null : searchParams.get('targetOuting');
+  const targetOutingHref = targetOutingId
+    ? `/di-choi/${encodeURIComponent(targetOutingId)}`
+    : null;
   const rawBackTo = (location.state as { backTo?: string } | null)?.backTo;
-  const backHref =
+  const listHref =
     typeof rawBackTo === 'string' &&
     rawBackTo.startsWith('/') &&
     !rawBackTo.startsWith('//')
@@ -73,6 +87,16 @@ export function DetailPage() {
       : targetOutingId
         ? `/tim-kiem?targetOuting=${encodeURIComponent(targetOutingId)}`
         : '/tim-kiem';
+  const backHref = fromOutingId
+    ? `/di-choi/${encodeURIComponent(fromOutingId)}`
+    : listHref;
+  const backToEditor = location.state?.editOuting === true;
+  const backState = backToEditor ? { editOuting: true } : undefined;
+  const backLabel = detailBackLabel(backHref, backToEditor);
+  const relatedTarget = fromOutingId || targetOutingId;
+  const relatedSearch = relatedTarget
+    ? `?targetOuting=${encodeURIComponent(relatedTarget)}`
+    : '';
 
   const metadata = useDiscoveryMetadata();
   const { account } = useAuthSession();
@@ -178,8 +202,8 @@ export function DetailPage() {
               <span>Thử lại</span>
             </button>
           )}
-          <Link to={backHref} className="return-link">
-            Về danh sách tìm kiếm
+          <Link to={backHref} state={backState} className="return-link">
+            {backLabel}
           </Link>
         </div>
       </div>
@@ -273,14 +297,15 @@ export function DetailPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to={backHref}
+          state={backState}
           className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
         >
           <ArrowLeftIcon size={15} aria-hidden="true" />
-          <span>Quay lại danh sách</span>
+          <span>{backLabel}</span>
         </Link>
-        {targetOutingId && (
+        {targetOutingHref && backHref !== targetOutingHref && (
           <Link
-            to={`/di-choi/${encodeURIComponent(targetOutingId)}`}
+            to={targetOutingHref}
             className="text-xs font-bold text-primary hover:underline"
           >
             Quay lại kèo đang sửa →
@@ -352,12 +377,20 @@ export function DetailPage() {
               </a>
             )}
 
-            {targetOutingId && account?.id ? (
-              addedToTarget ? (
-                <Link
-                  to={`/di-choi/${encodeURIComponent(targetOutingId)}`}
-                  className={secondaryBtnClass}
-                >
+            {targetOutingHref && !account && (
+              <Link
+                to={withReturnTo(
+                  '/dang-nhap',
+                  location.pathname + location.search,
+                )}
+                className={secondaryBtnClass}
+              >
+                Đăng nhập để thêm vào kèo đang sửa
+              </Link>
+            )}
+            {targetOutingHref && account &&
+              (addedToTarget ? (
+                <Link to={targetOutingHref} className={secondaryBtnClass}>
                   <span>Đã thêm vào kèo · Quay lại kèo để lưu →</span>
                 </Link>
               ) : (
@@ -374,21 +407,26 @@ export function DetailPage() {
                       : 'Thêm vào kèo đang sửa'}
                   </span>
                 </button>
-              )
-            ) : alreadyInDraft ? (
-              <Link to="/di-choi" className={secondaryBtnClass}>
-                <span>Đã có trong kèo · Xem ngay →</span>
-              </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={handleAddToDraft}
-                className={secondaryBtnClass}
-              >
-                <PlusIcon size={15} weight="bold" aria-hidden="true" />
-                <span>Thêm vào kèo</span>
-              </button>
-            )}
+              ))}
+            {!fromOutingId && !targetOutingHref &&
+              (alreadyInDraft ? (
+                <Link to="/di-choi" className={secondaryBtnClass}>
+                  <span>Đã có trong kèo · Xem ngay →</span>
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleAddToDraft}
+                  className={secondaryBtnClass}
+                >
+                  <PlusIcon size={15} weight="bold" aria-hidden="true" />
+                  <span>
+                    {backHref.startsWith('/chia-se/keo/')
+                      ? 'Thêm vào kèo của tôi'
+                      : 'Thêm vào kèo'}
+                  </span>
+                </button>
+              ))}
           </div>
 
           {pendingNotice && (
@@ -397,9 +435,9 @@ export function DetailPage() {
               className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-field bg-hero-media px-3.5 py-2.5 text-xs text-selection-soft"
             >
               <span>{pendingNotice}</span>
-              {targetOutingId ? (
+              {targetOutingHref ? (
                 <Link
-                  to={`/di-choi/${encodeURIComponent(targetOutingId)}`}
+                  to={targetOutingHref}
                   className="font-bold text-on-primary underline underline-offset-2"
                 >
                   Quay lại kèo đang sửa →
@@ -709,7 +747,8 @@ export function DetailPage() {
                     {(item.experience?.placeId || item.event?.placeId) && (
                       <dd>
                         <Link
-                          to={`/kham-pha/${item.experience?.placeId ?? item.event?.placeId}`}
+                          to={`/kham-pha/${item.experience?.placeId ?? item.event?.placeId}${relatedSearch}`}
+                          state={{ backTo: backHref, editOuting: backToEditor }}
                           className="text-xs font-bold text-primary hover:underline"
                         >
                           Xem địa điểm tổ chức →
@@ -719,7 +758,8 @@ export function DetailPage() {
                     {item.event?.experienceId && (
                       <dd>
                         <Link
-                          to={`/kham-pha/${item.event.experienceId}`}
+                          to={`/kham-pha/${item.event.experienceId}${relatedSearch}`}
+                          state={{ backTo: backHref, editOuting: backToEditor }}
                           className="text-xs font-bold text-primary hover:underline"
                         >
                           Xem trải nghiệm liên quan →
