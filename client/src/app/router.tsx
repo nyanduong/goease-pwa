@@ -93,6 +93,15 @@ export const router = createBrowserRouter([
       },
       {
         path: '/di-choi/chuyen-di/:id',
+        lazy: async () => {
+          const { TripDetailPage } =
+            await import('../features/trips/pages/trip-detail-page');
+          return { Component: TripDetailPage };
+        },
+        HydrateFallback: TripRouteLoading,
+      },
+      {
+        path: '/di-choi/chuyen-di/:id/chinh-sua',
         lazy: loadTripPlanner,
         HydrateFallback: TripRouteLoading,
       },

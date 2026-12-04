@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useAuthSession } from '../../identity/hooks/use-auth-session';
 import { listTrips } from '../api/trips-api';
 import { formatTripDate } from '../utils/trip-dates';
+import { newTripPath, tripDetailPath } from '../utils/trip-paths';
 
 export function TripListSection() {
   const { account, status } = useAuthSession();
@@ -27,7 +28,7 @@ export function TripListSection() {
             </p>
           </div>
         </div>
-        <Link className="action-button" to="/di-choi/chuyen-di/moi">
+        <Link className="action-button" to={newTripPath}>
           Lập lịch trình <ArrowRightIcon size={16} />
         </Link>
       </div>
@@ -87,7 +88,7 @@ function SavedTrips() {
           {result.items.map((trip) => (
             <li key={trip.id}>
               <Link
-                to={`/di-choi/chuyen-di/${trip.id}`}
+                to={tripDetailPath(trip.id)}
                 className="grid min-h-20 gap-1 rounded-card border border-divider bg-canvas p-3 hover:border-primary"
               >
                 <strong className="break-words text-ink">{trip.title}</strong>
