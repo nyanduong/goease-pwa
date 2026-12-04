@@ -78,6 +78,8 @@ Backend **Rủ bạn đi chơi** dùng migration `005_outing_invitations.sql` v�
 
 **M2.02 · Lịch trình nhiều ngày** nằm trong **Đi chơi**. Áp dụng migration `006_trips.sql` và giữ `GOEASE_INVITATION_KEY` của máy chủ để dùng lời mời. [Hướng dẫn và API](docs/trips-m2-02.md)
 
+**W3 · Đối tác và ưu đãi** có bản nghiệm thu riêng qua `npm run dev:w3:test` với `GOEASE_TEST_DATABASE_URL` trỏ PostgreSQL local hậu tố `_test`. [Bản thử, tài khoản, API và hướng dẫn nghiệm thu](docs/rewards-w3-test.md).
+
 ## Tổ chức mã
 
 | Thư mục                                    | Nội dung                                                                      |

@@ -39,3 +39,5 @@ Checkpoint `1f33cfcc01d12c87883b5df3d87df79737b919c3` lưu source, tests, script
 [M2.01 Outings](outings-m2-01.md) ghi schema, API thực tế, ownership/concurrency, chính sách snapshot chia sẻ, nháp Guest và kết quả kiểm thử frontend desktop/mobile. [Prompt Antigravity](outings-antigravity-handoff.md) ghi phạm vi bàn giao frontend. Ngày 01/12/2026, chủ dự án yêu cầu lưu bản đã review theo từng phase lên `origin/nyan`. Kết quả kiểm thử và các lỗi còn mở nằm trong tài liệu M2.01. M1 đã được final review/đóng chức năng tại `f5300d1`, các mục V1 PENDING vẫn theo decision log.
 
 [M2.02 Lịch trình nhiều ngày](trips-m2-02.md) ghi thao tác lập chuyến Cần Thơ, lưu từng phiên bản và chia sẻ lời mời.
+
+[W3 Đối tác và ưu đãi trên môi trường test](rewards-w3-test.md) ghi cách chạy bản nghiệm thu riêng, tài khoản theo vai trò và contract cho việc nhận, xác minh và đổi voucher.

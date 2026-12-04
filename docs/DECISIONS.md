@@ -122,3 +122,9 @@ Chủ dự án giao Codex triển khai trọn luồng lập lịch thủ công c
 Lời mời chuyến đi có hạn mặc định 7 ngày, chỉ đọc và cập nhật theo lịch trình mới nhất đã lưu. UI và API dùng dữ liệu Khám phá. Giới hạn kỹ thuật lượt đầu là 2–14 ngày và 10 điểm mỗi ngày để giới hạn kích thước bản lưu.
 
 **Ghi chú cho lần phát triển kế tiếp:** AI tự xếp kèo. Phạm vi cụ thể và điều kiện gợi ý sẽ được chốt ở lượt đó. M2.02 thực hiện phần lập và chia sẻ lịch trình thủ công của OUT-05/UX-F07. [Hướng dẫn và API](trips-m2-02.md)
+
+## W3 · Thử nghiệm đối tác và ưu đãi · 04/12/2026
+
+Chủ dự án yêu cầu hoãn AI tự xếp kèo và “triển khai W3 trên môi trường test trước” trong khi chưa có đối tác. Cho phép chạy luồng UX-F04 và kiểm chứng UX-F05 bằng chủ thể, nhân viên và quyền lợi giả lập trong PostgreSQL test. Điều kiện để pilot thật theo PRD §12 vẫn là đối tác chấp thuận điều khoản và SOP xác minh.
+
+Thông số mô phỏng gồm một voucher/tài khoản/ưu đãi xuyên các phiên bản, hạn mức tại đối tác và ưu đãi, lời mời theo email trong ứng dụng, phân quyền theo điểm, QR hoặc nhập mã, và tiếp tục tôn trọng voucher đã phát khi dừng phát mới. Các lựa chọn này dùng để nghiệm thu phần mềm. Q01–Q08 và cấu trúc portal vận hành chính thức tiếp tục chờ chủ dự án và đối tác thật. [Luồng, tài khoản và phạm vi W3 test](rewards-w3-test.md)

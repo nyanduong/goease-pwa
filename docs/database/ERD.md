@@ -234,3 +234,9 @@ ShareLink lưu hash token, hạn dùng người tạo chọn, thu hồi, version
 Migration `005_outing_invitations.sql` bổ sung `share_link.mode`. Các dòng cũ nhận `snapshot` và giữ nguyên projection. Với `live`, projection lưu trữ phải là SQL NULL. Mỗi lần Guest đọc, Outings lấy tên, giờ, thứ tự và thời điểm cập nhật từ kèo ready đã lưu và nhận card đang public từ Discovery. Unique index theo outing cho phép một dòng live chưa đóng. Khi cấp lại sau hết hạn, backend đóng dòng hết hạn trong cùng transaction. Giá trị `outing_version` của link là version khi cấp quyền. Thay đổi hạn của grant hiện hành ghi audit `share_expiry_updated`. [Quyết định M2.01](../DECISIONS.md).
 
 Migration `006_trips.sql` thêm `trip`, `trip_revision` và `trip_audit`. Revision lưu ngày khởi hành và mảng JSONB gồm các điểm và giờ ghé, theo thứ tự từng ngày. Khóa ghép bảo đảm revision hiện hành thuộc đúng chuyến. `share_link` có đúng một đích Outing hoặc Trip. Link Trip tham chiếu revision cấp quyền và đọc revision đã lưu mới nhất khi mở. [Contract M2.02](../trips-m2-02.md).
+
+## Ánh xạ W3 trên môi trường test
+
+Migration `007_rewards.sql` dùng `reward_partner`, `reward_venue` và `reward_assignment` cho chủ thể đã xác minh, điểm bán và lời mời/phân quyền theo điểm. Mỗi dòng `reward_offer` là một phiên bản điều khoản. Các phiên bản cùng ưu đãi dùng chung `family_id`. Voucher có khóa duy nhất theo chủ sở hữu và nhóm phiên bản, đồng thời tham chiếu đúng phiên bản đã cấp.
+
+`reward_attempt` lưu kết quả theo lần xác nhận và phân quyền của nhân viên. Dòng có kết quả `redeemed` là biên nhận đổi thành công, với unique index theo voucher. `reward_audit` ghi các quyết định xác minh đối tác, phân quyền và phát hành, bao gồm actor, thời gian, lý do và request ID. [Hợp đồng và dữ liệu W3 test](../rewards-w3-test.md)
