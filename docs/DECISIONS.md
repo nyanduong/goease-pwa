@@ -114,3 +114,11 @@ Nguồn phê duyệt là yêu cầu **GOEASE — M2.01 ENHANCEMENT: INVITE FRIEN
 Theo §4.3 của yêu cầu, áp dụng mặc định **7 ngày** cho lời mời live vì chính sách trước đây chỉ yêu cầu thời điểm tương lai. Chủ kèo có thể chọn hạn khác, đổi hạn của lời mời còn hiệu lực và thu hồi. Một kèo có tối đa một lời mời live còn hiệu lực. Retry và lấy lại URL giữ nguyên hạn hiện tại. Kèo chuyển lại thành nháp hoặc bị xóa sẽ thu hồi lời mời live. Muốn chia sẻ lại cần cấp quyền mới với URL mới.
 
 Snapshot đã phát hành tiếp tục dùng nội dung và hạn gốc. Client cũ mô tả rõ sự đồng ý chỉ áp dụng cho một bản chụp, nên endpoint tạo snapshot cũ vẫn phục vụ đúng hành động đó. Client mới dùng API lời mời cho mọi lần rủ bạn. Snapshot offline của Trip ở OUT-06/AT-19 thuộc luồng riêng. Chủ dự án cho phép commit/push backend sau hai vòng kiểm chứng độc lập và giao Antigravity làm frontend. [Contract và triển khai](outings-m2-01.md#rủ-bạn-đi-chơi).
+
+## M2.02 · Lịch trình nhiều ngày
+
+Chủ dự án giao Codex triển khai trọn luồng lập lịch thủ công cho chuyến Cần Thơ, chỉnh theo ngày, lưu, mở lại và chia sẻ theo trải nghiệm Rủ bạn đi chơi. Nhóm chính là khách từ nơi khác đến Cần Thơ. Tính năng có trong Đi chơi cho mọi Traveler và hỗ trợ chuẩn bị nháp trước khi đăng nhập.
+
+Lời mời chuyến đi có hạn mặc định 7 ngày, chỉ đọc và cập nhật theo lịch trình mới nhất đã lưu. UI và API dùng dữ liệu Khám phá. Giới hạn kỹ thuật lượt đầu là 2–14 ngày và 10 điểm mỗi ngày để giới hạn kích thước bản lưu.
+
+**Ghi chú cho lần phát triển kế tiếp:** AI tự xếp kèo. Phạm vi cụ thể và điều kiện gợi ý sẽ được chốt ở lượt đó. M2.02 thực hiện phần lập và chia sẻ lịch trình thủ công của OUT-05/UX-F07. [Hướng dẫn và API](trips-m2-02.md)

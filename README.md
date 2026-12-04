@@ -76,6 +76,8 @@ M1 đã đóng phạm vi chức năng tại `f5300d1`; phần thẩm mỹ Admin 
 
 Backend **Rủ bạn đi chơi** dùng migration `005_outing_invitations.sql` và `GOEASE_INVITATION_KEY` riêng của server. Lời mời live có hạn mặc định 7 ngày và đọc bản kèo công khai mới nhất mỗi lần mở. Các link snapshot đã gửi vẫn dùng được theo quyền và hạn cũ. [Cấu hình và contract lời mời](docs/outings-m2-01.md#rủ-bạn-đi-chơi)
 
+**M2.02 · Lịch trình nhiều ngày** nằm trong **Đi chơi**. Áp dụng migration `006_trips.sql` và giữ `GOEASE_INVITATION_KEY` của máy chủ để dùng lời mời. [Hướng dẫn và API](docs/trips-m2-02.md)
+
 ## Tổ chức mã
 
 | Thư mục                                    | Nội dung                                                                      |

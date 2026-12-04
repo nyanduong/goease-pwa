@@ -37,3 +37,5 @@ Checkpoint `1f33cfcc01d12c87883b5df3d87df79737b919c3` lưu source, tests, script
 [M1 Discovery backend](discovery-m1.md) ghi API/contracts, migration PostgreSQL/PostGIS, seed có nguồn, verification và giới hạn DISC-06/07. [Bàn giao Antigravity](discovery-antigravity-handoff.md) giới hạn frontend, design và checklist nghiệm thu trên client.
 
 [M2.01 Outings](outings-m2-01.md) ghi schema, API thực tế, ownership/concurrency, chính sách snapshot chia sẻ, nháp Guest và kết quả kiểm thử frontend desktop/mobile. [Prompt Antigravity](outings-antigravity-handoff.md) ghi phạm vi bàn giao frontend. Ngày 01/12/2026, chủ dự án yêu cầu lưu bản đã review theo từng phase lên `origin/nyan`. Kết quả kiểm thử và các lỗi còn mở nằm trong tài liệu M2.01. M1 đã được final review/đóng chức năng tại `f5300d1`, các mục V1 PENDING vẫn theo decision log.
+
+[M2.02 Lịch trình nhiều ngày](trips-m2-02.md) ghi thao tác lập chuyến Cần Thơ, lưu từng phiên bản và chia sẻ lời mời.
