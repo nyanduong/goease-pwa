@@ -325,12 +325,20 @@ test('3 & 4 & A & B & H: saved editor baseVersion mismatch, live availability hy
     return route.fulfill({ json: { ok: true, data: buildOuting() } });
   });
   await page.route(
-    `**/api/v1/outings/${OUTING_1}/share-links*`,
+    `**/api/v1/outings/${OUTING_1}/invitation*`,
     async (route) => {
-      if (route.request().method() === 'POST') {
+      if (route.request().method() === 'PUT') {
         sharePosted = true;
         return route.abort('failed');
       }
+      return route.fulfill({
+        json: { ok: true, data: { activeShare: null } },
+      });
+    },
+  );
+  await page.route(
+    `**/api/v1/outings/${OUTING_1}/share-links*`,
+    async (route) => {
       shareListCallCount += 1;
       return route.fulfill({
         json: {
@@ -428,18 +436,19 @@ test('3 & 4 & A & B & H: saved editor baseVersion mismatch, live availability hy
   releasePut();
   await expect(page.getByText('Đã lưu thay đổi kèo thành công.')).toBeVisible();
 
-  // Finding H: Share POST lost response -> enters unknown state, disables blind retry, reconciles page 1
-  await page.getByRole('button', { name: 'Chia sẻ kèo' }).click();
-  const listBeforeShare = shareListCallCount;
-  await page
-    .getByLabel('Chọn thời điểm hết hạn link (giờ Việt Nam) *')
-    .fill('2030-01-01T10:00');
-  await page.getByRole('button', { name: 'Tạo link chia sẻ' }).click();
+  // Finding H: Invite PUT failure keeps opt-in state unconfirmed (never shows success), and advanced legacy list loads on expand
+  await page.getByRole('button', { name: 'Rủ bạn đi chơi' }).click();
   await expect(
-    page.getByRole('button', { name: 'Tạo link chia sẻ' }),
-  ).toBeDisabled();
-  await expect(page.getByText('Đang hoạt động')).toBeVisible();
+    page.getByText('Người nhận sẽ thấy kế hoạch mới nhất đã lưu'),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Bật lời mời & xem thiệp' }).click();
   expect(sharePosted).toBe(true);
+  await expect(
+    page.getByText('Không thể bật lời mời lúc này. Vui lòng thử lại.'),
+  ).toBeVisible();
+  const listBeforeShare = shareListCallCount;
+  await page.getByText('Tùy chọn nâng cao · Quản lý link snapshot cũ').click();
+  await expect(page.getByText('Đang hoạt động')).toBeVisible();
   expect(shareListCallCount).toBeGreaterThan(listBeforeShare);
 });
 
@@ -1066,17 +1075,11 @@ test('P2 late create result does not navigate or overwrite switched account', as
   await expect(page.getByLabel('Tên kèo *')).toHaveValue('Kèo B riêng');
 });
 
-test('P2 share reconcile: unknown_loading locks pagination/refresh and 500 keeps create disabled until reconciled', async ({
+test('P2 legacy share list: loads on advanced expand and handles 500 error with pagination', async ({
   page,
 }) => {
-  let sharePostCount = 0;
-  let reconcileAttempts = 0;
-  let reconcileGetStarted = false;
-  const reconcileGetGate = createDeferred();
+  let listAttempts = 0;
   const expiresAt = new Date(Date.now() + 2 * 86_400_000).toISOString();
-  const expiresAtInput = new Date(Date.parse(expiresAt) + 7 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 16);
 
   await page.route('**/api/v1/auth/me', (route) =>
     route.fulfill({
@@ -1094,18 +1097,15 @@ test('P2 share reconcile: unknown_loading locks pagination/refresh and 500 keeps
       },
     }),
   );
+  await page.route(`**/api/v1/outings/${OUTING_1}/invitation*`, (route) =>
+    route.fulfill({
+      json: { ok: true, data: { activeShare: null } },
+    }),
+  );
   await page.route(
     `**/api/v1/outings/${OUTING_1}/share-links*`,
     async (route) => {
-      if (route.request().method() === 'POST') {
-        sharePostCount += 1;
-        return route.abort('failed');
-      }
-      // Initial GETs may run more than once under StrictMode. Delay only the
-      // reconciliation caused by the attempted creation, never an initial GET.
-      if (sharePostCount > 0 && ++reconcileAttempts === 1) {
-        reconcileGetStarted = true;
-        await reconcileGetGate.promise;
+      if (++listAttempts === 1) {
         return route.fulfill({
           status: 500,
           json: {
@@ -1129,7 +1129,7 @@ test('P2 share reconcile: unknown_loading locks pagination/refresh and 500 keeps
               },
             ],
             page: 1,
-            pageSize: 10,
+            pageSize: 8,
             total: 12,
             hasNextPage: true,
           },
@@ -1139,43 +1139,14 @@ test('P2 share reconcile: unknown_loading locks pagination/refresh and 500 keeps
   );
 
   await page.goto(`/di-choi/${OUTING_1}`);
-  await page.getByRole('button', { name: 'Chia sẻ kèo' }).click();
-  await expect(page.getByRole('button', { name: /Trang sau/ })).toBeEnabled();
-  await page.getByLabel(/Chọn thời điểm hết hạn link/).fill(expiresAtInput);
-  await page.getByRole('button', { name: 'Tạo link chia sẻ' }).click();
+  await page.getByRole('button', { name: 'Rủ bạn đi chơi' }).click();
+  await page.getByText('Tùy chọn nâng cao · Quản lý link snapshot cũ').click();
+  await expect(page.getByText('Không thể tải danh sách link cũ.')).toBeVisible();
 
-  await expect.poll(() => reconcileGetStarted).toBe(true);
-  await expect(page.getByRole('button', { name: /Trang sau/ })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Làm mới' })).toBeDisabled();
-  await expect(
-    page.getByRole('button', { name: /Đang tạo link|Tạo link chia sẻ/ }),
-  ).toBeDisabled();
-
-  // Reconcile GET fails with 500 -> stays unknown_error, create button remains disabled
-  reconcileGetGate.resolve();
-  await expect(
-    page.getByRole('button', { name: 'Kiểm tra lại danh sách' }),
-  ).toBeEnabled();
-  await expect(
-    page.getByRole('button', {
-      name: 'Tôi đã kiểm tra, cho phép tạo link mới',
-    }),
-  ).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: 'Tạo link chia sẻ' }),
-  ).toBeDisabled();
-
-  // Clicking "Kiểm tra lại danh sách" succeeds -> moves to unknown_reconciled
-  await page.getByRole('button', { name: 'Kiểm tra lại danh sách' }).click();
-  await expect(
-    page.getByRole('button', {
-      name: 'Tôi đã kiểm tra, cho phép tạo link mới',
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Tạo link chia sẻ' }),
-  ).toBeDisabled();
-  expect(sharePostCount).toBe(1);
+  // Re-toggle advanced options to reload list
+  await page.getByText('Tùy chọn nâng cao · Quản lý link snapshot cũ').click();
+  await page.getByText('Tùy chọn nâng cao · Quản lý link snapshot cũ').click();
+  await expect(page.getByRole('button', { name: 'Trang sau' })).toBeEnabled();
 });
 
 test('P2 catalog 503 stays unverified and retry preserves newer editor changes', async ({

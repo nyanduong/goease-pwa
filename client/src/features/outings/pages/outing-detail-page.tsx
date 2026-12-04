@@ -19,7 +19,7 @@ import {
   TrashIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react';
-import type { Outing } from '@goease/contracts';
+import type { Outing, OutingShare } from '@goease/contracts';
 import { ApiRequestError } from '../../../shared/api/client';
 import { fetchDiscoveryItemDetail } from '../../discover/api/discovery-api';
 import {
@@ -31,6 +31,7 @@ import { useAuthSession } from '../../identity/hooks/use-auth-session';
 import {
   deleteOuting,
   fetchOutingDetail,
+  fetchOutingInvitationStatus,
   updateOuting,
 } from '../api/outings-api';
 import { OutingChoiceRow } from '../components/outing-choice-row';
@@ -72,6 +73,7 @@ export function OutingDetailPage() {
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(location.state?.editOuting === true);
   const [shareOpen, setShareOpen] = useState(false);
+  const [activeShare, setActiveShare] = useState<OutingShare | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -109,6 +111,8 @@ export function OutingDetailPage() {
         verifyGenRef.current[k] = (verifyGenRef.current[k] ?? 0) + 1;
       }
       setServerOuting(null);
+      setActiveShare(null);
+      setShareOpen(false);
       setEditBaseVersion(null);
       setItems([]);
       setUnverifiedIds({});
@@ -345,8 +349,14 @@ export function OutingDetailPage() {
       setLoading((prev) => (serverOuting ? prev : true));
       setLoadError(null);
       try {
-        const data = await fetchOutingDetail(id, ctrl);
+        const [data, invitationStatus] = await Promise.all([
+          fetchOutingDetail(id, ctrl),
+          fetchOutingInvitationStatus(id, ctrl).catch(() => ({
+            activeShare: null,
+          })),
+        ]);
         if (!ctrl.aborted && gen === loadGenRef.current) {
+          setActiveShare(invitationStatus.activeShare);
           await hydrateAndRestoreDraft(data, forceReset, ctrl);
         }
       } catch (err: unknown) {
@@ -449,15 +459,15 @@ export function OutingDetailPage() {
     persistEditor(title, proposedTime, next, true);
   }
 
-  async function handleSave() {
-    if (!serverOuting || !account?.id || savingRef.current) return;
+  async function handleSave(): Promise<boolean> {
+    if (!serverOuting || !account?.id || savingRef.current) return false;
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
       setFeedback({
         tone: 'error',
         message: 'Tên kèo không được để trống.',
       });
-      return;
+      return false;
     }
 
     savingRef.current = true;
@@ -476,7 +486,7 @@ export function OutingDetailPage() {
           message:
             'Phiên đăng nhập đã thay đổi hoặc hết hạn. Các chỉnh sửa của bạn vẫn được giữ lại.',
         });
-        return;
+        return false;
       }
 
       const updated = await updateOuting(serverOuting.id, {
@@ -491,14 +501,31 @@ export function OutingDetailPage() {
           })),
         },
       });
-      if (genAtSubmit !== loadGenRef.current) return;
+      if (genAtSubmit !== loadGenRef.current) return false;
       clearSavedEditorDraft(expectedAccountId, serverOuting.id);
+      if (updated.status === 'draft') {
+        setActiveShare(null);
+      } else {
+        void fetchOutingInvitationStatus(
+          serverOuting.id,
+          new AbortController().signal,
+        )
+          .then((res) => {
+            if (genAtSubmit === loadGenRef.current) {
+              setActiveShare(res.activeShare);
+            }
+          })
+          .catch(() => {
+            // Keep existing status if status check fails transiently
+          });
+      }
       await hydrateAndRestoreDraft(updated, true);
       setEditing(false);
       setFeedback({
         tone: 'success',
         message: 'Đã lưu thay đổi kèo thành công.',
       });
+      return true;
     } catch (err: unknown) {
       if (err instanceof ApiRequestError) {
         if (err.code === 'CONFLICT' || err.status === 409) {
@@ -517,14 +544,14 @@ export function OutingDetailPage() {
             message:
               'Kèo vừa được cập nhật ở nơi khác. Chỉnh sửa của bạn vẫn được giữ bên dưới; hãy tải lại bản mới nhất hoặc bấm Ghi đè bằng bản của tôi.',
           });
-          return;
+          return false;
         }
         if (err.code === 'OUTING_REMOVED' || err.status === 410) {
           setFeedback({
             tone: 'error',
             message: 'Kèo này đã bị xóa nên không thể lưu thay đổi.',
           });
-          return;
+          return false;
         }
         if (err.code === 'CATALOG_UNAVAILABLE') {
           setFeedback({
@@ -532,19 +559,20 @@ export function OutingDetailPage() {
             message:
               'Có địa điểm không còn công khai. Vui lòng xóa mục đó trước khi lưu.',
           });
-          return;
+          return false;
         }
         setFeedback({
           tone: 'error',
           message:
             err.serverMessage ?? 'Không thể lưu thay đổi. Vui lòng thử lại.',
         });
-        return;
+        return false;
       }
       setFeedback({
         tone: 'error',
         message: 'Mất kết nối máy chủ. Các chỉnh sửa của bạn vẫn được giữ.',
       });
+      return false;
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -676,6 +704,9 @@ export function OutingDetailPage() {
               Có thay đổi chưa lưu
             </span>
           )}
+          <span className="rounded-pill border border-divider bg-surface px-2.5 py-1 text-[11px] font-bold text-ink-secondary">
+            {activeShare?.status === 'active' ? 'Đang mời bạn' : 'Riêng tư'}
+          </span>
           <span
             className={`rounded-pill px-3 py-1 text-xs font-bold ${
               serverOuting.status === 'ready'
@@ -683,7 +714,7 @@ export function OutingDetailPage() {
                 : 'bg-warm-surface text-warm-ink'
             }`}
           >
-            {serverOuting.status === 'ready' ? 'Sẵn sàng chia sẻ' : 'Bản nháp'}
+            {serverOuting.status === 'ready' ? 'Sẵn sàng' : 'Bản nháp'}
           </span>
         </div>
       </div>
@@ -757,46 +788,55 @@ export function OutingDetailPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={shareOpen}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-field px-4 font-control text-control transition-colors ${
+              serverOuting.status === 'ready' && !editing && !dirty
+                ? 'bg-primary text-on-primary shadow-sm hover:opacity-95'
+                : 'border border-white/25 bg-hero-media text-on-primary hover:bg-white/10'
+            }`}
+          >
+            <ShareNetworkIcon size={17} aria-hidden="true" />
+            <span>Rủ bạn đi chơi</span>
+          </button>
           {!editing && !dirty && (
-            <>
-              <button
-                type="button"
-                onClick={() => setShareOpen((v) => !v)}
-                aria-expanded={shareOpen}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-field px-4 font-control text-control transition-colors ${
-                  serverOuting.status === 'ready'
-                    ? 'bg-primary text-on-primary shadow-sm hover:opacity-95'
-                    : 'border border-white/25 bg-hero-media text-on-primary hover:bg-white/10'
-                }`}
-              >
-                <ShareNetworkIcon size={17} aria-hidden="true" />
-                <span>{shareOpen ? 'Ẩn chia sẻ' : 'Chia sẻ kèo'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-field px-4 font-control text-control transition-colors ${
-                  serverOuting.status === 'ready'
-                    ? 'border border-white/25 bg-hero-media text-on-primary hover:bg-white/10'
-                    : 'bg-primary text-on-primary shadow-sm hover:opacity-95'
-                }`}
-              >
-                <PencilSimpleIcon size={17} aria-hidden="true" />
-                <span>Chỉnh sửa kèo</span>
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-field px-4 font-control text-control transition-colors ${
+                serverOuting.status === 'ready'
+                  ? 'border border-white/25 bg-hero-media text-on-primary hover:bg-white/10'
+                  : 'bg-primary text-on-primary shadow-sm hover:opacity-95'
+              }`}
+            >
+              <PencilSimpleIcon size={17} aria-hidden="true" />
+              <span>Chỉnh sửa kèo</span>
+            </button>
           )}
         </div>
       </section>
 
-      {/* Progressive Disclosure: Share Panel */}
-      {shareOpen && !editing && !dirty && (
-        <OutingSharePanel
-          outing={serverOuting}
-          ownerId={account?.id}
-          hasUnsavedChanges={dirty}
-        />
-      )}
+      {/* Progressive Disclosure: Invite Friends Dialog */}
+      <OutingSharePanel
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        outing={serverOuting}
+        ownerId={account?.id}
+        activeShare={activeShare}
+        onActiveShareChange={setActiveShare}
+        onReloadOuting={() => {
+          setShareOpen(false);
+          void loadOuting(true);
+        }}
+        hasUnsavedChanges={dirty}
+        isEditing={editing}
+        onSaveBeforeInvite={handleSave}
+        onReturnToEdit={() => setEditing(true)}
+        savingOuting={saving}
+      />
 
       {/* View Mode vs Edit Mode */}
       {!editing && !dirty ? (

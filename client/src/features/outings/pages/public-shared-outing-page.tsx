@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
 import {
   ArrowClockwiseIcon,
   ArrowSquareOutIcon,
   CalendarBlankIcon,
   ClockIcon,
+  CompassIcon,
   CurrencyCircleDollarIcon,
   MapPinIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react';
-import type { PublicOuting } from '@goease/contracts';
+import type { PublicOutingInvitation } from '@goease/contracts';
 import { ApiRequestError } from '../../../shared/api/client';
 import {
   formatEventStateLabel,
@@ -17,7 +18,7 @@ import {
   formatPriceLabel,
   formatScheduleLabel,
 } from '../../discover/utils/format-discovery';
-import { fetchPublicOuting } from '../api/outings-api';
+import { fetchPublicOutingInvitation } from '../api/outings-api';
 import { formatOutingDateTimeVN } from '../utils/vn-datetime';
 
 function upsertMetaTag(name: string, content: string): () => void {
@@ -39,17 +40,35 @@ function upsertMetaTag(name: string, content: string): () => void {
   };
 }
 
+type GuestInvitationState =
+  | { status: 'loading'; data: null; error: null; unavailable: false }
+  | {
+      status: 'ready';
+      data: PublicOutingInvitation;
+      error: null;
+      unavailable: false;
+    }
+  | { status: 'error'; data: null; error: string; unavailable: boolean };
+
 export function PublicSharedOutingPage() {
-  const { token } = useParams<{ token: string }>();
-  const [state, setState] = useState<
-    | { status: 'loading'; data: null; error: null; unavailable: false }
-    | { status: 'ready'; data: PublicOuting; error: null; unavailable: false }
-    | { status: 'error'; data: null; error: string; unavailable: boolean }
-  >({ status: 'loading', data: null, error: null, unavailable: false });
+  const { token: paramToken } = useParams<{ token: string }>();
+  const location = useLocation();
+  const hashToken = location.hash.startsWith('#')
+    ? location.hash.slice(1).trim()
+    : '';
+  const token = (paramToken ?? hashToken).trim();
+  const backToPath = `${location.pathname}${location.hash}`;
+
+  const [state, setState] = useState<GuestInvitationState>({
+    status: 'loading',
+    data: null,
+    error: null,
+    unavailable: false,
+  });
   const [attempt, setAttempt] = useState(0);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const cleanupReferrer = upsertMetaTag('referrer', 'no-referrer');
     const cleanupRobots = upsertMetaTag('robots', 'noindex,nofollow');
     return () => {
@@ -58,13 +77,43 @@ export function PublicSharedOutingPage() {
     };
   }, []);
 
+  // Re-verify with server on bfcache restore and hide stale content when offline
   useEffect(() => {
-    document.title = 'Kèo đi chơi được chia sẻ · GoEase';
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        setState({
+          status: 'loading',
+          data: null,
+          error: null,
+          unavailable: false,
+        });
+        setAttempt((n) => n + 1);
+      }
+    }
+    function handleOffline() {
+      setState({
+        status: 'error',
+        data: null,
+        error: 'Bạn đang ngoại tuyến. Kết nối lại mạng để xác minh lời mời.',
+        unavailable: false,
+      });
+    }
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.title = 'Lời mời đi chơi · GoEase';
+    setFailedImages({});
     if (!token) {
       setState({
         status: 'error',
         data: null,
-        error: 'Link chia sẻ này không tồn tại, đã hết hạn hoặc đã bị thu hồi.',
+        error: 'Link lời mời này không tồn tại, đã hết hạn hoặc đã bị thu hồi.',
         unavailable: true,
       });
       return;
@@ -76,10 +125,10 @@ export function PublicSharedOutingPage() {
       error: null,
       unavailable: false,
     });
-    void fetchPublicOuting(token, controller.signal)
+    void fetchPublicOutingInvitation(token, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) {
-          document.title = `${data.title} · Kèo GoEase`;
+          document.title = `${data.title} · Lời mời GoEase`;
           setState({ status: 'ready', data, error: null, unavailable: false });
         }
       })
@@ -92,8 +141,8 @@ export function PublicSharedOutingPage() {
           status: 'error',
           data: null,
           error: isUnavailable
-            ? 'Link chia sẻ này không tồn tại, đã hết hạn hoặc đã bị thu hồi.'
-            : 'Không thể tải thông tin kèo lúc này. Vui lòng thử lại.',
+            ? 'Link lời mời này không tồn tại, đã hết hạn hoặc đã bị thu hồi.'
+            : 'Không thể tải thông tin lời mời lúc này. Vui lòng thử lại.',
           unavailable: isUnavailable,
         });
       });
@@ -108,9 +157,22 @@ export function PublicSharedOutingPage() {
             <img src="/brand/goease-g-32.svg" width="32" height="32" alt="" />
             <span>GoEase</span>
           </Link>
-          <span className="rounded-pill bg-selection-soft px-3 py-1 text-xs font-bold text-primary">
-            Bản chia sẻ chỉ đọc
-          </span>
+          <div className="flex items-center gap-2">
+            {state.status === 'ready' && (
+              <span className="rounded-pill bg-selection-soft px-3 py-1 text-xs font-bold text-primary">
+                {state.data.mode === 'live'
+                  ? 'Lời mời trực tiếp'
+                  : 'Bản chụp chỉ đọc'}
+              </span>
+            )}
+            <Link
+              to="/"
+              className="hidden items-center gap-1 rounded-pill border border-divider bg-canvas px-3 py-1 text-xs font-bold text-ink hover:bg-selection-soft sm:inline-flex"
+            >
+              <CompassIcon size={14} aria-hidden="true" />
+              <span>Khám phá GoEase</span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -129,8 +191,8 @@ export function PublicSharedOutingPage() {
             </div>
             <h1 className="text-section text-ink">
               {state.unavailable
-                ? 'Link chia sẻ không còn hiệu lực'
-                : 'Không thể tải kèo'}
+                ? 'Lời mời không còn hiệu lực'
+                : 'Không thể tải lời mời'}
             </h1>
             <p className="text-sm leading-relaxed text-ink-secondary">
               {state.error}
@@ -157,7 +219,9 @@ export function PublicSharedOutingPage() {
           <>
             <section className="grid gap-2 rounded-hero border border-hero-surface bg-hero-surface p-5 text-on-primary sm:p-6">
               <p className="text-supporting text-selection-soft">
-                Kèo đi chơi được chia sẻ · Chỉ đọc
+                {state.data.mode === 'live'
+                  ? 'Lời mời đi chơi · Cập nhật theo kế hoạch mới nhất'
+                  : 'Bản chụp kèo đi chơi · Chỉ đọc'}
               </p>
               <h1 className="text-hero">{state.data.title}</h1>
               <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-selection-soft">
@@ -166,6 +230,15 @@ export function PublicSharedOutingPage() {
                   <span>
                     Thời gian dự kiến:{' '}
                     {formatOutingDateTimeVN(state.data.proposedTime)}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <ClockIcon size={14} aria-hidden="true" />
+                  <span>
+                    {state.data.mode === 'live'
+                      ? 'Cập nhật lần cuối: '
+                      : 'Chụp lúc: '}
+                    {formatOutingDateTimeVN(state.data.updatedAt)}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -271,7 +344,7 @@ export function PublicSharedOutingPage() {
                       <h2 className="text-base font-extrabold text-ink">
                         <Link
                           to={`/kham-pha/${card.id}`}
-                          state={{ backTo: `/chia-se/keo/${token}` }}
+                          state={{ backTo: backToPath }}
                           className="hover:text-primary hover:underline"
                         >
                           {card.title}
@@ -313,6 +386,12 @@ export function PublicSharedOutingPage() {
                 );
               })}
             </ol>
+
+            <div className="flex justify-center pt-2 sm:hidden">
+              <Link to="/" className="return-link">
+                Khám phá GoEase
+              </Link>
+            </div>
           </>
         )}
       </main>

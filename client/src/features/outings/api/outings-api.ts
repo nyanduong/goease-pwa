@@ -3,37 +3,48 @@ import {
   outingCreateResponseSchema,
   outingDeleteResponseSchema,
   outingExpectedAccountHeader,
+  outingInvitationExpiryResponseSchema,
+  outingInvitationResponseSchema,
+  outingInvitationStatusResponseSchema,
   outingListResponseSchema,
   outingResponseSchema,
   outingShareCreateResponseSchema,
   outingShareListResponseSchema,
   outingShareRevokeResponseSchema,
+  publicOutingInvitationResponseSchema,
   publicOutingResponseSchema,
   type Outing,
   type OutingCreate,
   type OutingCreateResult,
   type OutingDelete,
+  type OutingInvitationEnsure,
+  type OutingInvitationResult,
   type OutingListQueryInput,
   type OutingListResponse,
+  type OutingShare,
   type OutingShareCreate,
   type OutingShareCreateResult,
   type OutingShareListQueryInput,
   type OutingShareListResponse,
   type OutingUpdate,
   type PublicOuting,
+  type PublicOutingInvitation,
 } from '@goease/contracts';
 import { apiBasePath } from '../../../config/api';
 import { ApiRequestError, getApi } from '../../../shared/api/client';
 
 async function mutateOutingJson<T>(
   path: `/${string}`,
-  method: 'POST' | 'PUT' | 'DELETE',
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   payload: unknown,
   parse: (body: unknown) => T,
   extraHeaders?: Record<string, string>,
+  signal?: AbortSignal,
 ): Promise<T> {
   const response = await fetch(`${apiBasePath}${path}`, {
     method,
+    signal: signal ?? null,
+    cache: 'no-store',
     credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
@@ -43,6 +54,7 @@ async function mutateOutingJson<T>(
     body: JSON.stringify(payload),
   });
   const body: unknown = await response.json().catch(() => null);
+  signal?.throwIfAborted();
 
   if (!response.ok) {
     const error = apiErrorSchema.safeParse(body);
@@ -172,6 +184,51 @@ export async function revokeOutingShareLink(
   return res.data;
 }
 
+export async function fetchOutingInvitationStatus(
+  id: string,
+  signal: AbortSignal,
+): Promise<{ activeShare: OutingShare | null }> {
+  const res = await getApi(
+    `/outings/${encodeURIComponent(id)}/invitation`,
+    outingInvitationStatusResponseSchema.parse,
+    signal,
+  );
+  return res.data;
+}
+
+export async function ensureOutingInvitation(
+  id: string,
+  payload: OutingInvitationEnsure,
+  signal?: AbortSignal,
+): Promise<OutingInvitationResult> {
+  const res = await mutateOutingJson(
+    `/outings/${encodeURIComponent(id)}/invitation`,
+    'PUT',
+    payload,
+    outingInvitationResponseSchema.parse,
+    undefined,
+    signal,
+  );
+  return res.data;
+}
+
+export async function updateOutingInvitationExpiry(
+  id: string,
+  shareId: string,
+  expiresAt: string,
+  signal?: AbortSignal,
+): Promise<OutingShare> {
+  const res = await mutateOutingJson(
+    `/outings/${encodeURIComponent(id)}/invitation/${encodeURIComponent(shareId)}`,
+    'PATCH',
+    { expiresAt },
+    outingInvitationExpiryResponseSchema.parse,
+    undefined,
+    signal,
+  );
+  return res.data;
+}
+
 export async function fetchPublicOuting(
   token: string,
   signal: AbortSignal,
@@ -182,4 +239,55 @@ export async function fetchPublicOuting(
     signal,
   );
   return res.data;
+}
+
+export async function fetchPublicOutingInvitation(
+  token: string,
+  signal: AbortSignal,
+): Promise<PublicOutingInvitation> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await fetch(`${apiBasePath}/shared/outings/invitation`, {
+      signal,
+      cache: 'no-store',
+      credentials: 'omit',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const body: unknown = await response.json().catch(() => null);
+    signal.throwIfAborted();
+
+    if (response.status === 409 && attempt === 0) {
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, 150);
+        signal.addEventListener(
+          'abort',
+          () => {
+            clearTimeout(timer);
+            reject(signal.reason);
+          },
+          { once: true },
+        );
+      });
+      continue;
+    }
+
+    if (!response.ok) {
+      const error = apiErrorSchema.safeParse(body);
+      throw new ApiRequestError(
+        error.success ? error.data.error.code : 'HTTP_ERROR',
+        response.status,
+        error.success ? error.data.error.message : undefined,
+      );
+    }
+
+    try {
+      return publicOutingInvitationResponseSchema.parse(body).data;
+    } catch {
+      throw new ApiRequestError('INVALID_RESPONSE', response.status);
+    }
+  }
+
+  throw new ApiRequestError('CONFLICT', 409);
 }

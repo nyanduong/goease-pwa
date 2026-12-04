@@ -65,7 +65,9 @@ function detailBackLabel(path: string, editing: boolean) {
   if (path.startsWith('/di-choi/')) {
     return editing ? 'Quay lại kèo đang sửa' : 'Quay lại kèo';
   }
-  if (path.startsWith('/chia-se/keo/')) return 'Quay lại kèo được chia sẻ';
+  if (path.startsWith('/chia-se/loi-moi') || path.startsWith('/chia-se/keo/')) {
+    return 'Quay lại lời mời';
+  }
   return 'Quay lại danh sách';
 }
 
@@ -421,7 +423,8 @@ export function DetailPage() {
                 >
                   <PlusIcon size={15} weight="bold" aria-hidden="true" />
                   <span>
-                    {backHref.startsWith('/chia-se/keo/')
+                    {backHref.startsWith('/chia-se/loi-moi') ||
+                    backHref.startsWith('/chia-se/keo/')
                       ? 'Thêm vào kèo của tôi'
                       : 'Thêm vào kèo'}
                   </span>

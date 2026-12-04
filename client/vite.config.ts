@@ -20,6 +20,27 @@ export default defineConfig({
     host: 'localhost',
     port: webPort,
     strictPort: true,
-    proxy: { '/api/': `http://localhost:${apiPort}` },
+    proxy: {
+      '/api/': {
+        target: `http://localhost:${apiPort}`,
+        configure(proxy) {
+          proxy.removeAllListeners('error');
+          proxy.on('error', (_err, _req, res) => {
+            if (res && 'writeHead' in res && !res.headersSent) {
+              res.writeHead(502, { 'Content-Type': 'application/json' });
+              res.end(
+                JSON.stringify({
+                  ok: false,
+                  error: {
+                    code: 'UPSTREAM_UNAVAILABLE',
+                    message: 'API upstream unavailable',
+                  },
+                }),
+              );
+            }
+          });
+        },
+      },
+    },
   },
 });

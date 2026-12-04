@@ -213,3 +213,7 @@ Bốn lỗi còn mở khi nghiệm thu là mất ô sao chép URL sau khi đóng
 - Từ một điểm đã có trong kèo, trang chi tiết có nút quay về đúng kèo đang xem hoặc sửa. Với nháp trên thiết bị và bản chia sẻ, nút quay lại mở đúng nơi xuất phát. Khi thêm một điểm mới qua trình chọn của kèo đã lưu, GoEase giữ kèo đích qua bước đăng nhập.
 - Khi rời trình sửa với thay đổi chưa lưu, hộp xác nhận mở giữa màn hình. Escape hoặc **Ở lại chỉnh sửa** giữ nội dung đang sửa. **Bỏ thay đổi và rời đi** xóa bản sửa cục bộ rồi tiếp tục đến nơi người dùng đã chọn.
 - Nếu người dùng vẫn ở trang Đi chơi khi lưu nháp thành công, GoEase mở kèo vừa tạo. Nếu họ đã chuyển tab, kèo vẫn được lưu và có trong danh sách khi họ quay lại.
+
+## Nghiệm thu frontend Rủ bạn đi chơi ngày 04/12/2026
+
+Chủ dự án xác nhận nghiệm thu thành công và yêu cầu đưa frontend lên nhánh `nyan`. Từ kèo đã lưu, chủ kèo có thể bật lời mời live, xem trước thiệp, tải PNG, sao chép URL, lấy mã QR và chia sẻ qua hệ thống khi thiết bị hỗ trợ. Trang khách mở được cả lời mời live và link snapshot đã cấp. Backend tương ứng ở commit `c2c870f8`.

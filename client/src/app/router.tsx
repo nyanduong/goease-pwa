@@ -33,6 +33,11 @@ function AdminNotFoundPage() {
 
 export const router = createBrowserRouter([
   {
+    path: '/chia-se/loi-moi',
+    element: <PublicSharedOutingPage />,
+    errorElement: <RouteErrorPage />,
+  },
+  {
     path: '/chia-se/keo/:token',
     element: <PublicSharedOutingPage />,
     errorElement: <RouteErrorPage />,
