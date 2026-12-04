@@ -1,3 +1,4 @@
+import { rewardsTestEnabled } from '../config/rewards-test';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import {
@@ -445,6 +446,11 @@ export function AdminLayout() {
             >
               {logoutError}
             </p>
+          )}
+          {rewardsTestEnabled && (
+            <Link className="return-link" to="/doi-tac">
+              Quản trị ưu đãi thử nghiệm
+            </Link>
           )}
           <Outlet />
         </main>

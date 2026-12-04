@@ -1,3 +1,4 @@
+import { rewardsTestEnabled } from '../../../config/rewards-test';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -177,6 +178,11 @@ export function DiscoverPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {rewardsTestEnabled && (
+            <Link className="return-link" to="/uu-dai">
+              Ưu đãi thử nghiệm
+            </Link>
+          )}
           {contextMode === 'nearby' && (
             <button
               type="button"

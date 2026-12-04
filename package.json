@@ -7,6 +7,8 @@
     "npm": "11.12.1"
   },
   "scripts": {
+    "dev:w3:test": "npm run build --workspace @goease/contracts && tsx server/test/helpers/w3-preview.ts",
+    "test:e2e:rewards": "playwright test --config client/playwright.rewards.config.ts",
     "dev": "npm run build --workspace @goease/contracts && concurrently --kill-others --names web,api \"npm run dev --workspace @goease/client\" \"npm run dev --workspace @goease/server\"",
     "dev:web": "npm run build --workspace @goease/contracts && npm run dev --workspace @goease/client",
     "dev:api": "npm run build --workspace @goease/contracts && npm run dev --workspace @goease/server",

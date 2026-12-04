@@ -1,3 +1,4 @@
+import { rewardsTestEnabled } from '../../../config/rewards-test';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
@@ -130,7 +131,12 @@ export function AccountPage({
         const signedIn = await refreshSession();
         if (signedIn?.role === 'local_admin') {
           navigate(
-            returnTo && returnTo.startsWith('/admin') ? returnTo : '/admin',
+            returnTo &&
+              (returnTo.startsWith('/admin') ||
+                (rewardsTestEnabled &&
+                  returnTo === '/doi-tac'))
+              ? returnTo
+              : '/admin',
             { replace: true },
           );
         } else {
@@ -197,6 +203,11 @@ export function AccountPage({
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
+                {rewardsTestEnabled && (
+                  <Link className="account-hero-link" to="/qua-cua-toi">
+                    Quà của tôi
+                  </Link>
+                )}
                 <Link className="account-hero-link" to="/di-choi">
                   <span>Kèo Đi chơi của tôi</span>
                 </Link>

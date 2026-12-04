@@ -1,3 +1,4 @@
+import { rewardsTestEnabled } from '../config/rewards-test';
 import { createBrowserRouter, Link } from 'react-router';
 import { travelerSections } from '../config/traveler-sections';
 import { AdminLayout } from '../layouts/admin-layout';
@@ -46,6 +47,17 @@ function TripRouteLoading() {
 }
 
 export const router = createBrowserRouter([
+  ...(rewardsTestEnabled
+    ? ['/uu-dai', '/qua-cua-toi', '/doi-tac'].map((path) => ({
+        path,
+        lazy: async () => ({
+          Component: (await import('../features/rewards/pages/rewards-page'))
+            .RewardsPage,
+        }),
+        HydrateFallback: () => <p role="status">Đang tải…</p>,
+        errorElement: <RouteErrorPage />,
+      }))
+    : []),
   {
     path: '/chia-se/chuyen-di',
     HydrateFallback: TripRouteLoading,

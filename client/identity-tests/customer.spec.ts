@@ -40,10 +40,13 @@ for (const width of [1280, 390])
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect(page).toHaveURL(/toi/);
     await page.getByLabel('Tên hiển thị').fill('An Cần Thơ');
+    await page.getByRole('button', { name: 'Lưu hồ sơ' }).click();
+    await expect(page.getByText('Đã lưu thông tin của bạn.')).toBeVisible();
+    await page.getByRole('tab', { name: 'Sở thích' }).click();
     await page
       .getByRole('textbox', { name: 'Sở thích khám phá (tùy chọn)' })
       .fill('Ẩm thực địa phương');
-    await page.getByRole('button', { name: 'Lưu thông tin' }).click();
+    await page.getByRole('button', { name: 'Lưu sở thích' }).click();
     await expect(page.getByText('Đã lưu thông tin của bạn.')).toBeVisible();
     await page.reload();
     await expect(page.getByLabel('Tên hiển thị')).toHaveValue('An Cần Thơ');
@@ -83,6 +86,7 @@ for (const width of [1280, 390])
     await page.getByLabel('Mật khẩu', { exact: true }).fill(replacement);
     await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
     await expect(page).toHaveURL(/toi/);
+    await page.getByRole('tab', { name: 'Bảo mật' }).click();
     await page.getByLabel('Mật khẩu hiện tại').fill(replacement);
     await page.getByLabel('Mật khẩu mới').fill(password);
     await page

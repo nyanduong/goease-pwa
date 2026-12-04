@@ -1,10 +1,11 @@
+import { rewardsTestEnabled } from '../config/rewards-test';
 import { useEffect, useRef } from 'react';
 import { Link, Navigate, Outlet, useLocation, useMatches } from 'react-router';
 import { travelerSections } from '../config/traveler-sections';
 import { useAuthSession } from '../features/identity/hooks/use-auth-session';
 
 export function TravelerLayout() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { status, account } = useAuthSession();
   const activePath = useMatches().at(-1)?.id;
   const isDiscoverRoute =
@@ -61,7 +62,11 @@ export function TravelerLayout() {
   }
 
   if (status === 'authenticated' && account?.role === 'local_admin') {
-    return <Navigate to="/admin" replace />;
+    const partnerLogin =
+      rewardsTestEnabled &&
+      pathname === '/dang-nhap' &&
+      new URLSearchParams(search).get('returnTo') === '/doi-tac';
+    return <Navigate to={partnerLogin ? '/doi-tac' : '/admin'} replace />;
   }
 
   return (
