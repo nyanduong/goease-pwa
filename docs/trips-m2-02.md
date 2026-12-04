@@ -2,6 +2,12 @@
 
 Trong **Đi chơi → Chuyến nhiều ngày → Lập lịch trình**, người dùng chọn ngày khởi hành và thêm địa điểm hoặc trải nghiệm Cần Thơ từ Khám phá. Có thể thêm ngày, đổi thứ tự điểm trong từng ngày, đặt giờ ghé theo giờ Việt Nam và lưu bản còn trống. Phiên bản này hỗ trợ 2–14 ngày và tối đa 10 điểm mỗi ngày. Có thể dùng lại một điểm vào ngày khác. Khách có thể bắt đầu lập lịch rồi đăng nhập để lưu vào tài khoản. **Chuyến nhiều ngày** liệt kê các chuyến đã lưu của tài khoản hiện tại.
 
+## Xem chuyến đã lưu
+
+Sau khi lưu, GoEase mở trang chi tiết để xem toàn bộ lịch theo ngày. Từ danh sách chuyến đã lưu, chọn một chuyến để mở lại trang này. **Chỉnh sửa lịch trình** mở trình chỉnh sửa riêng.
+
+Trang chi tiết dùng toàn bộ chiều rộng khung GoEase. Trên desktop, mỗi hàng có hai ngày theo thứ tự lịch trình. Trên mobile, các ngày xếp dọc.
+
 ## Lời mời
 
 Sau khi lưu một chuyến có điểm công khai, chọn **Rủ bạn cùng đi → Bật lời mời**. Chủ chuyến có thể sao chép đường dẫn, chia sẻ qua thiết bị tương thích, hiển thị mã QR và tải thiệp PNG tóm tắt theo ngày. Lời mời chỉ đọc, mặc định 7 ngày và có thể đổi hạn, thu hồi hoặc lấy lại cùng URL. Người nhận xem trên trình duyệt và thấy bản mới nhất khi mở lại. Điểm bị gỡ xuất bản chỉ hiện trạng thái không còn công khai. Thiệp PNG giữ bản tóm tắt tại thời điểm tải.
@@ -38,3 +44,4 @@ Các schema runtime nằm trong `packages/contracts/src/trips.ts`. Mỗi Trip c�
 
 - Backend, contracts và migration 006 ở `94d34bf`.
 - Giao diện lập lịch và chia sẻ trong Đi chơi ở `5cdec08`.
+- Trang chi tiết chuyến đã lưu, luồng chỉnh sửa riêng và kiểm thử hồi quy ở `3ec9b21`.
