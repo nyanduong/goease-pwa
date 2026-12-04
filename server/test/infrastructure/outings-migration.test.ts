@@ -76,7 +76,7 @@ async function addOuting(pool: Pool, ownerId: string) {
 }
 
 test(
-  '004 through 006 preserve Identity, Discovery, snapshot receipts and the applied migration ledger',
+  '004 through 007 preserve Identity, Discovery, snapshot receipts and the applied migration ledger',
   { skip: !process.env.GOEASE_TEST_DATABASE_URL },
   async (t) => {
     const db = await testDatabase();
@@ -175,6 +175,7 @@ test(
         fourth,
         '005_outing_invitations.sql',
         '006_trips.sql',
+        '007_rewards.sql',
       ],
     );
     await addOuting(db.pool, ownerId);

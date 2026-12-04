@@ -12,6 +12,7 @@ import { identityRouter } from './modules/identity/index.js';
 import { discoveryRouters } from './modules/discovery/index.js';
 import { outingsRouters } from './modules/outings/index.js';
 import { tripsRouters } from './modules/trips/index.js';
+import { rewardsRouter } from './modules/rewards/index.js';
 
 export function createApp(
   writeLog = log,
@@ -19,6 +20,7 @@ export function createApp(
   database?: Pool,
   localSkipVerification = false,
   invitationKey?: Buffer,
+  rewardsTestPreview = false,
 ) {
   const app = express();
   app.disable('x-powered-by');
@@ -49,6 +51,7 @@ export function createApp(
   if (database)
     app.use('/api/v1/auth', identityRouter(database, localSkipVerification));
   if (database) {
+    if (rewardsTestPreview) app.use('/api/v1/rewards', rewardsRouter(database));
     const discovery = discoveryRouters(database, localSkipVerification);
     app.use('/api/v1/discovery', discovery.publicRouter);
     app.use('/api/v1/admin/catalog', discovery.adminRouter);
