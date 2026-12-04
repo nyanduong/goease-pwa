@@ -38,7 +38,7 @@ import { exportInvitationCardPng } from '../utils/invitation-card-export';
 import {
   generateInvitationQrDataUrl,
   generateInvitationQrPngBlob,
-} from '../utils/qr-code';
+} from '../../../shared/utils/qr-code';
 import {
   formatOutingDateTimeVN,
   isoToVnDateTimeInput,

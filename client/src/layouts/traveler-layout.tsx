@@ -12,7 +12,9 @@ export function TravelerLayout() {
     activePath === '/tim-kiem' ||
     activePath === '/kham-pha/:id';
   const isOutingsRoute =
-    activePath === '/di-choi' || activePath === '/di-choi/:id';
+    activePath === '/di-choi' ||
+    activePath === '/di-choi/:id' ||
+    pathname.startsWith('/di-choi/chuyen-di/');
   const navActivePath = isDiscoverRoute
     ? '/'
     : isOutingsRoute

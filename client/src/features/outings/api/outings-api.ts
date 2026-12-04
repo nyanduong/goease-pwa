@@ -31,46 +31,7 @@ import {
   type PublicOutingInvitation,
 } from '@goease/contracts';
 import { apiBasePath } from '../../../config/api';
-import { ApiRequestError, getApi } from '../../../shared/api/client';
-
-async function mutateOutingJson<T>(
-  path: `/${string}`,
-  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
-  payload: unknown,
-  parse: (body: unknown) => T,
-  extraHeaders?: Record<string, string>,
-  signal?: AbortSignal,
-): Promise<T> {
-  const response = await fetch(`${apiBasePath}${path}`, {
-    method,
-    signal: signal ?? null,
-    cache: 'no-store',
-    credentials: 'same-origin',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...extraHeaders,
-    },
-    body: JSON.stringify(payload),
-  });
-  const body: unknown = await response.json().catch(() => null);
-  signal?.throwIfAborted();
-
-  if (!response.ok) {
-    const error = apiErrorSchema.safeParse(body);
-    throw new ApiRequestError(
-      error.success ? error.data.error.code : 'HTTP_ERROR',
-      response.status,
-      error.success ? error.data.error.message : undefined,
-    );
-  }
-
-  try {
-    return parse(body);
-  } catch {
-    throw new ApiRequestError('INVALID_RESPONSE', response.status);
-  }
-}
+import { ApiRequestError, getApi, mutateApi } from '../../../shared/api/client';
 
 export async function fetchOutings(
   query: Partial<OutingListQueryInput>,
@@ -93,7 +54,7 @@ export async function createOuting(
   payload: OutingCreate,
   expectedAccountId: string,
 ): Promise<OutingCreateResult> {
-  const res = await mutateOutingJson(
+  const res = await mutateApi(
     '/outings',
     'POST',
     payload,
@@ -119,7 +80,7 @@ export async function updateOuting(
   id: string,
   payload: OutingUpdate,
 ): Promise<Outing> {
-  const res = await mutateOutingJson(
+  const res = await mutateApi(
     `/outings/${encodeURIComponent(id)}`,
     'PUT',
     payload,
@@ -132,7 +93,7 @@ export async function deleteOuting(
   id: string,
   payload: OutingDelete,
 ): Promise<{ deleted: true }> {
-  const res = await mutateOutingJson(
+  const res = await mutateApi(
     `/outings/${encodeURIComponent(id)}`,
     'DELETE',
     payload,
@@ -162,7 +123,7 @@ export async function createOutingShareLink(
   id: string,
   payload: OutingShareCreate,
 ): Promise<OutingShareCreateResult> {
-  const res = await mutateOutingJson(
+  const res = await mutateApi(
     `/outings/${encodeURIComponent(id)}/share-links`,
     'POST',
     payload,
@@ -175,7 +136,7 @@ export async function revokeOutingShareLink(
   id: string,
   shareId: string,
 ): Promise<{ revoked: true }> {
-  const res = await mutateOutingJson(
+  const res = await mutateApi(
     `/outings/${encodeURIComponent(id)}/share-links/${encodeURIComponent(shareId)}`,
     'DELETE',
     {},
@@ -201,7 +162,7 @@ export async function ensureOutingInvitation(
   payload: OutingInvitationEnsure,
   signal?: AbortSignal,
 ): Promise<OutingInvitationResult> {
-  const res = await mutateOutingJson(
+  const res = await mutateApi(
     `/outings/${encodeURIComponent(id)}/invitation`,
     'PUT',
     payload,
@@ -218,7 +179,7 @@ export async function updateOutingInvitationExpiry(
   expiresAt: string,
   signal?: AbortSignal,
 ): Promise<OutingShare> {
-  const res = await mutateOutingJson(
+  const res = await mutateApi(
     `/outings/${encodeURIComponent(id)}/invitation/${encodeURIComponent(shareId)}`,
     'PATCH',
     { expiresAt },

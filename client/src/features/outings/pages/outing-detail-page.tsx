@@ -36,7 +36,7 @@ import {
 } from '../api/outings-api';
 import { OutingChoiceRow } from '../components/outing-choice-row';
 import { OutingSharePanel } from '../components/outing-share-panel';
-import { UnsavedOutingDialog } from '../components/unsaved-outing-dialog';
+import { UnsavedChangesDialog } from '../../../shared/ui/unsaved-changes-dialog';
 import {
   clearSavedEditorDraft,
   loadSavedEditorDraft,
@@ -671,7 +671,8 @@ export function OutingDetailPage() {
   return (
     <div className="grid gap-5">
       {blocker.state === 'blocked' && (
-        <UnsavedOutingDialog
+        <UnsavedChangesDialog
+          description="Nếu rời trang, những thay đổi vừa thực hiện trong kèo này sẽ bị bỏ."
           onStay={blocker.reset}
           onDiscard={() => {
             if (account?.id) clearSavedEditorDraft(account.id, serverOuting.id);

@@ -9,7 +9,6 @@ import {
   CompassIcon,
   MapTrifoldIcon,
   SignInIcon,
-  SparkleIcon,
   TrashIcon,
   WarningCircleIcon,
 } from '@phosphor-icons/react';
@@ -22,6 +21,7 @@ import {
 } from '../../discover/utils/format-discovery';
 import { useAuthSession } from '../../identity/hooks/use-auth-session';
 import { withReturnTo } from '../../identity/utils/return-to';
+import { TripListSection } from '../../trips/components/trip-list-section';
 import { fetchOutings } from '../api/outings-api';
 import { OutingChoiceRow } from '../components/outing-choice-row';
 import { useLocalOutingDraft } from '../hooks/use-local-outing-draft';
@@ -717,14 +717,7 @@ export function OutingsPage() {
         )}
       </section>
 
-      {/* Subtle Future Trip Note */}
-      <p className="flex items-center justify-center gap-1.5 text-center text-xs text-ink-secondary">
-        <SparkleIcon size={14} className="text-primary" aria-hidden="true" />
-        <span>
-          Tính năng lập lịch chuyến đi nhiều ngày (Trip) sẽ mở ở giai đoạn tiếp
-          theo.
-        </span>
-      </p>
+      <TripListSection />
     </div>
   );
 }

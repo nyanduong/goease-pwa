@@ -31,7 +31,31 @@ function AdminNotFoundPage() {
   );
 }
 
+async function loadTripPlanner() {
+  const { TripPlannerPage } =
+    await import('../features/trips/pages/trip-planner-page');
+  return { Component: TripPlannerPage };
+}
+
+function TripRouteLoading() {
+  return (
+    <p role="status" className="p-6 text-sm text-ink-secondary">
+      Đang tải lịch trình…
+    </p>
+  );
+}
+
 export const router = createBrowserRouter([
+  {
+    path: '/chia-se/chuyen-di',
+    HydrateFallback: TripRouteLoading,
+    lazy: async () => {
+      const { SharedTripPage } =
+        await import('../features/trips/pages/shared-trip-page');
+      return { Component: SharedTripPage };
+    },
+    errorElement: <RouteErrorPage />,
+  },
   {
     path: '/chia-se/loi-moi',
     element: <PublicSharedOutingPage />,
@@ -62,6 +86,16 @@ export const router = createBrowserRouter([
       { id: '/tim-kiem', path: '/tim-kiem', element: <SearchPage /> },
       { id: '/kham-pha/:id', path: '/kham-pha/:id', element: <DetailPage /> },
       { id: '/di-choi', path: '/di-choi', element: <OutingsPage /> },
+      {
+        path: '/di-choi/chuyen-di/moi',
+        lazy: loadTripPlanner,
+        HydrateFallback: TripRouteLoading,
+      },
+      {
+        path: '/di-choi/chuyen-di/:id',
+        lazy: loadTripPlanner,
+        HydrateFallback: TripRouteLoading,
+      },
       {
         id: '/di-choi/:id',
         path: '/di-choi/:id',
