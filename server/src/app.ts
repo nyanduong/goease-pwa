@@ -11,6 +11,7 @@ import type { Pool } from 'pg';
 import { identityRouter } from './modules/identity/index.js';
 import { discoveryRouters } from './modules/discovery/index.js';
 import { outingsRouters } from './modules/outings/index.js';
+import { tripsRouters } from './modules/trips/index.js';
 
 export function createApp(
   writeLog = log,
@@ -58,6 +59,9 @@ export function createApp(
     );
     app.use('/api/v1/outings', outings.ownerRouter);
     app.use('/api/v1/shared/outings', outings.publicRouter);
+    const trips = tripsRouters(database, localSkipVerification, invitationKey);
+    app.use('/api/v1/trips', trips.ownerRouter);
+    app.use('/api/v1/shared/trips', trips.publicRouter);
   } else {
     app.use(
       [
@@ -65,6 +69,8 @@ export function createApp(
         '/api/v1/admin/catalog',
         '/api/v1/outings',
         '/api/v1/shared/outings',
+        '/api/v1/trips',
+        '/api/v1/shared/trips',
       ],
       (_request, response) => {
         response.status(503).json({

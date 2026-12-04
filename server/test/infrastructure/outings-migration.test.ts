@@ -76,7 +76,7 @@ async function addOuting(pool: Pool, ownerId: string) {
 }
 
 test(
-  '004 and 005 preserve Identity, Discovery, snapshot receipts and the applied migration ledger',
+  '004 through 006 preserve Identity, Discovery, snapshot receipts and the applied migration ledger',
   { skip: !process.env.GOEASE_TEST_DATABASE_URL },
   async (t) => {
     const db = await testDatabase();
@@ -154,7 +154,7 @@ test(
           oldShare.id,
         ])
       ).rows[0],
-      { ...oldShare, mode: 'snapshot' },
+      { ...oldShare, mode: 'snapshot', trip_id: null, trip_version: null },
     );
     assert.deepEqual(
       await Promise.all(
@@ -170,7 +170,12 @@ test(
     assert.deepEqual(newLedger.slice(0, 3), oldLedger);
     assert.deepEqual(
       newLedger.map((row: { version: string }) => row.version),
-      [...previousMigrations, fourth, '005_outing_invitations.sql'],
+      [
+        ...previousMigrations,
+        fourth,
+        '005_outing_invitations.sql',
+        '006_trips.sql',
+      ],
     );
     await addOuting(db.pool, ownerId);
     const outingBeforeRerun = (await db.pool.query('SELECT * FROM outing'))
